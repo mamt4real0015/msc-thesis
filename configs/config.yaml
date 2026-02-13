@@ -1,0 +1,116 @@
+# Formal Verification of Deep Learning Models - Configuration
+# Based on thesis methodology (Chapter 3)
+
+# General settings
+project_name: "DNN_Formal_Verification"
+random_seed: 42
+device: "auto"  # auto, cpu, cuda, mps
+
+# Dataset configurations
+datasets:
+  mnist:
+    name: "MNIST"
+    input_shape: [1, 28, 28]
+    num_classes: 10
+    train_size: 60000
+    test_size: 10000
+    normalization: [0.0, 1.0]  # Min-max for verification compatibility
+
+  gtsrb:
+    name: "GTSRB"
+    input_shape: [3, 32, 32]  # Standardized resolution
+    num_classes: 43
+    normalization: [0.0, 1.0]
+
+# Neural Network Architectures (from thesis Section 3.7)
+architectures:
+  small_mlp:
+    name: "Small MLP"
+    type: "mlp"
+    layers: [784, 256, 128, 64, 10]
+    activation: "relu"
+
+  medium_cnn:
+    name: "Medium CNN"
+    type: "cnn"
+    conv_layers:
+      - {out_channels: 32, kernel_size: 3, stride: 1, padding: 1}
+      - {out_channels: 64, kernel_size: 3, stride: 1, padding: 1}
+    fc_layers: [256, 128]
+    activation: "relu"
+
+  large_resnet:
+    name: "Large ResNet (Reduced)"
+    type: "resnet"
+    depth: 8  # Reduced depth for verification tractability
+    activation: "relu"
+
+# Training configurations (from thesis Section 3.7b)
+training:
+  standard:
+    epochs: 20
+    batch_size: 64
+    optimizer: "sgd"
+    learning_rate: 0.01
+    momentum: 0.9
+    weight_decay: 0.0001
+    loss: "cross_entropy"
+
+  adversarial:
+    epochs: 30
+    batch_size: 64
+    optimizer: "sgd"
+    learning_rate: 0.01
+    momentum: 0.9
+    weight_decay: 0.0001
+    loss: "cross_entropy"
+    pgd:
+      epsilon: 0.3  # L-infinity perturbation bound
+      alpha: 0.01   # Step size
+      num_steps: 40 # Number of PGD steps
+
+# Verification configurations (from thesis Section 3.6)
+verification:
+  timeout: 300  # seconds per image (standard VNN-COMP practice)
+
+  # Perturbation budgets for L-infinity robustness
+  # Smaller values are more tractable for interval-based methods
+  epsilon_values: [0.001, 0.003, 0.005, 0.01, 0.02, 0.03]
+
+  # Safety properties to verify
+  properties:
+    - local_robustness    # Classification unchanged under perturbation
+    - monotonicity        # Logical consistency of input effects
+    - output_bounds       # Output within safe region
+
+  # Solver configurations
+  solvers:
+    marabou:
+      enabled: true
+      type: "smt"  # Complete/exact
+      options:
+        num_workers: 4
+        split_strategy: "ReLU"
+
+    eran:
+      enabled: true
+      type: "abstract_interpretation"  # Incomplete but scalable
+      domain: "deeppoly"  # Options: deeppoly, zonotope
+
+    symbolic_interval:
+      enabled: true
+      type: "interval_propagation"  # Fast but loose bounds
+
+# Evaluation metrics (from thesis Section 3.8)
+metrics:
+  - violation_rate      # N_unsafe / N_total * 100
+  - verified_accuracy   # Correct classification for entire epsilon-ball
+  - mean_verification_time
+  - empirical_certified_gap  # Gap between attack success and certified bounds
+  - timeout_rate
+
+# Experiment settings
+experiments:
+  num_test_samples: 1000  # Subset for verification (computational constraints)
+  cross_validate_tools: true
+  stress_test_epsilon: true
