@@ -1,0 +1,880 @@
+{
+  "task": "Generate M.Sc. Thesis Defense Presentation Slides",
+  "thesis_title": "Formal Verification of Deep Learning Models for Safety and Reliability",
+  "author": {
+    "name": "Mahadi Abuhuraira Tukur",
+    "student_id": "241230015",
+    "degree": "Master of Science (M.Sc.) in Computer Science",
+    "institution": "Nile University of Nigeria, Abuja",
+    "supervisor": "Assoc. Prof. Muhammad Suleiman",
+    "date": "February 2026"
+  },
+
+  "presentation_structure": {
+    "total_slides": "27 slides (including References slide)",
+    "duration": "18-22 minutes",
+    "format": "Academic thesis defense with comprehensive citations",
+    "citation_requirement": "CRITICAL: This is an academic presentation. All factual claims, especially in Problem Statement (slides 3-4) and Literature Review (slides 7-10), MUST include proper in-text citations [Author, Year] with full references at slide footer. Slide 26 provides selected references summary."
+  },
+
+  "styling_guidelines": {
+    "theme": {
+      "primary_color": "#1E3A8A",
+      "secondary_color": "#3B82F6",
+      "accent_color": "#EF4444",
+      "success_color": "#10B981",
+      "warning_color": "#F59E0B",
+      "background": "#FFFFFF",
+      "text_primary": "#1F2937",
+      "text_secondary": "#6B7280"
+    },
+    "fonts": {
+      "title": "Montserrat Bold, 36-42pt",
+      "headings": "Montserrat SemiBold, 28-32pt",
+      "body": "Open Sans Regular, 18-22pt",
+      "code": "Fira Code, 14-16pt",
+      "captions": "Open Sans Italic, 14-16pt"
+    },
+    "layout": {
+      "margins": "0.75 inch all sides",
+      "content_alignment": "Left-aligned with visual balance",
+      "slide_numbers": "Bottom right corner",
+      "logo_placement": "Top right (university logo if available)"
+    },
+    "visual_style": {
+      "use_icons": true,
+      "icon_style": "Modern, flat, minimal (e.g., Feather Icons, Font Awesome)",
+      "bullet_points": "Modern arrow bullets or checkmarks",
+      "section_dividers": "Full-screen transition slides with large section number and title",
+      "emphasis": "Bold text, colored boxes, or subtle animations"
+    }
+  },
+
+  "slide_by_slide_content": [
+    {
+      "slide_number": 1,
+      "type": "title_slide",
+      "content": {
+        "title": "Formal Verification of Deep Learning Models for Safety and Reliability",
+        "subtitle": "Bridging the Reality Gap in AI Safety",
+        "author": "Mahadi Abuhuraira Tukur (241230015)",
+        "degree": "M.Sc. Computer Science",
+        "institution": "Nile University of Nigeria, Abuja",
+        "supervisor": "Supervisor: Assoc. Prof. Muhammad Suleiman",
+        "date": "February 2026"
+      },
+      "design_notes": "Clean, professional. University logo top right. Centered text. Subtle gradient background (navy to blue)."
+    },
+
+    {
+      "slide_number": 2,
+      "type": "section_divider",
+      "content": {
+        "section_number": "01",
+        "section_title": "Introduction & Motivation",
+        "icon": "rocket or lightbulb"
+      },
+      "design_notes": "Full screen. Large section number on left, title on right. Minimal design."
+    },
+
+    {
+      "slide_number": 3,
+      "title": "The Rise of AI in Safety-Critical Systems",
+      "content": {
+        "text": "Deep Learning is rapidly being deployed in high-stakes domains:",
+        "bullet_points": [
+          "🚗 Autonomous Vehicles (self-driving cars, urban air mobility) [Davidoff et al., 2024]",
+          "🏥 Medical Diagnostics (cancer detection, drug discovery) [Huang et al., 2020]",
+          "✈️ Aviation Systems (ACAS Xu collision avoidance) [Katz et al., 2019]",
+          "🏭 Industrial Control (robotic surgery, power grids) [Guidotti, 2022]"
+        ],
+        "callout_box": {
+          "type": "warning",
+          "text": "⚠️ In these domains, a single mistake can cost lives or billions of dollars."
+        },
+        "citations": [
+          "Davidoff, A., Couder, J., & Ochoa, O. (2024). Supporting Formal Methods for Machine Learning Verification in Urban Air Mobility.",
+          "Huang, X. et al. (2020). A survey of safety and trustworthiness of deep neural networks. Computer Science Review, 37.",
+          "Guidotti, D. (2022). Verification of Neural Networks for Safety and Security-critical Domains."
+        ]
+      },
+      "images": [
+        {
+          "suggestion": "Split image: autonomous car + medical AI + drone",
+          "placement": "Right side (40% width)",
+          "style": "Modern, high-quality stock photos or illustrations"
+        }
+      ],
+      "design_notes": "Left-right split layout. Text on left, images on right. Use warning box to emphasize criticality. Citations in small font at bottom."
+    },
+
+    {
+      "slide_number": 4,
+      "title": "Statement of the Problem",
+      "content": {
+        "main_statement": "Traditional AI evaluation creates a dangerous false sense of security [Huang et al., 2020; Maity, 2024]",
+        "comparison_table": {
+          "columns": ["Traditional Testing", "Reality"],
+          "rows": [
+            ["✅ 99% test accuracy", "❌ Only average-case behavior"],
+            ["✅ Fast to compute", "❌ Cannot prove safety [Zhang & Li, 2020]"],
+            ["✅ Industry standard", "❌ Misses worst-case failures [Srivastava, 2023]"]
+          ]
+        },
+        "key_problems": [
+          "🔴 Adversarial Vulnerability: Imperceptible perturbations cause catastrophic misclassifications [Huang et al., 2020]",
+          "🔴 Black-Box Opacity: Cannot trace failures to specific logic errors [Zhang & Li, 2020]",
+          "🔴 Reality Gap: Formal proofs on abstract models ≠ safety in deployed code [Dickson, 2024; Viot et al., 2022]",
+          "🔴 Implementation Gap: Verification ignores bugs in ML frameworks [Zhang, 2021]"
+        ],
+        "key_quote": {
+          "text": "\"99% test accuracy is not a safety guarantee\"",
+          "citation": "[Huang et al., 2020]",
+          "style": "Large, bold, centered, with quotation marks"
+        },
+        "citations": [
+          "Huang, X. et al. (2020). A survey of safety and trustworthiness of deep neural networks. Computer Science Review, 37.",
+          "Maity, P. (2024). Neural Networks Verification: Perspectives from Formal Method. ACM ICPS.",
+          "Zhang, J. & Li, J. (2020). Testing and verification of neural-network-based safety-critical control software: A systematic literature review.",
+          "Srivastava, M. (2023). Formal Verification of Machine Learning Models for Safety-Critical Applications.",
+          "Dickson, A. (2024). Limitations on Formal Verification for AI Safety.",
+          "Viot, A. et al. (2022). New threat on formal verification for neural networks. IFAC-PapersOnLine, 55(6).",
+          "Zhang, Y. (2021). Formal Methods to Ensure Trustworthiness in Deep Learning."
+        ]
+      },
+      "images": [
+        {
+          "suggestion": "Icon showing false sense of security (e.g., broken shield, or iceberg metaphor)",
+          "placement": "Bottom right",
+          "caption": "Hidden vulnerabilities beneath surface performance"
+        }
+      ],
+      "design_notes": "Use contrasting colors (green for traditional, red for reality). Emphasize the gap. Citations in small font at bottom of slide."
+    },
+
+    {
+      "slide_number": 5,
+      "title": "Research Questions",
+      "content": {
+        "intro": "This research addresses three critical questions:",
+        "questions": [
+          {
+            "number": "RQ1",
+            "text": "How do we mathematically encode safety specifications (robustness, monotonicity) for deep learning models?"
+          },
+          {
+            "number": "RQ2",
+            "text": "Can formal verification tools (Marabou, ERAN) detect adversarial vulnerabilities that traditional testing misses?"
+          },
+          {
+            "number": "RQ3",
+            "text": "What are the computational trade-offs between complete and incomplete verification methods?"
+          }
+        ]
+      },
+      "design_notes": "Use numbered boxes for each RQ. Different color for each (e.g., gradient of blues)."
+    },
+
+    {
+      "slide_number": 6,
+      "title": "Aim and Objectives",
+      "content": {
+        "aim": {
+          "text": "Design and evaluate a formal verification pipeline to provide mathematical safety guarantees for deep learning models",
+          "style": "Bold, larger font, blue box"
+        },
+        "objectives": [
+          "1️⃣ Formalize safety properties (local robustness under L∞ perturbations)",
+          "2️⃣ Implement verification pipeline using Marabou SMT solver and ONNX",
+          "3️⃣ Measure Violation Rate and Reality Gap on MNIST and GTSRB datasets",
+          "4️⃣ Compare formal verification vs. empirical testing"
+        ]
+      },
+      "design_notes": "Use emoji numbers or circular badges. Clear visual hierarchy."
+    },
+
+    {
+      "slide_number": 7,
+      "type": "section_divider",
+      "content": {
+        "section_number": "02",
+        "section_title": "Literature Review",
+        "icon": "book or library"
+      }
+    },
+
+    {
+      "slide_number": 8,
+      "title": "Formal Verification Landscape",
+      "content": {
+        "text": "Two main approaches to neural network verification:",
+        "columns": [
+          {
+            "heading": "Complete Methods (SMT Solvers)",
+            "items": [
+              "✅ Mathematically rigorous proofs [Katz et al., 2019]",
+              "✅ Concrete counter-examples when violated",
+              "❌ Exponential complexity (NP-complete) [Maity, 2024]",
+              "🔧 Tools: Marabou, Reluplex, Planet [Elboher et al., 2024]"
+            ],
+            "color": "green-tinted",
+            "citations": [
+              "Katz, G. et al. (2019). The Marabou Framework for Verification and Analysis of Deep Neural Networks.",
+              "Elboher, Y.Y. et al. (2024). Formal Verification of Deep Neural Networks for Object Detection."
+            ]
+          },
+          {
+            "heading": "Incomplete Methods (Abstract Interpretation)",
+            "items": [
+              "✅ Fast (polynomial time) [Singh et al., 2018]",
+              "✅ Scalable to larger networks",
+              "❌ May return 'Unknown' (conservative) [Srivastava, 2023]",
+              "🔧 Tools: ERAN, DeepPoly, Interval Propagation"
+            ],
+            "color": "blue-tinted",
+            "citations": [
+              "Singh, G. et al. (2018). An Abstract Domain for Certifying Neural Networks."
+            ]
+          }
+        ],
+        "bottom_citations": [
+          "Maity, P. (2024). Neural Networks Verification: Perspectives from Formal Method.",
+          "Srivastava, M. (2023). Formal Verification of Machine Learning Models for Safety-Critical Applications."
+        ]
+      },
+      "images": [
+        {
+          "suggestion": "Taxonomy diagram from thesis Figure 2.1",
+          "placement": "Bottom center",
+          "caption": "Figure 2.1: Taxonomy of Formal Verification Methods"
+        }
+      ],
+      "design_notes": "Side-by-side comparison with color coding. Use checkmarks and X marks for clarity. Citations in small font at bottom."
+    },
+
+    {
+      "slide_number": 9,
+      "title": "Literature Review Summary",
+      "content": {
+        "intro": "Comprehensive review of formal verification for AI safety reveals key themes:",
+        "themes": [
+          {
+            "theme": "1. Evolution from Classical to ML Verification",
+            "description": "Formal methods evolved from traditional software (deterministic) to ML systems (stochastic, black-box) [Larsen et al., 2022; Krichen, 2024]",
+            "key_finding": "Specification problem: defining 'correctness' is as hard as verification itself"
+          },
+          {
+            "theme": "2. Verification Techniques Taxonomy",
+            "description": "Complete methods (SMT, MILP) vs. Incomplete methods (Abstract Interpretation, Interval Analysis) [Huang et al., 2020; Maity, 2024]",
+            "key_finding": "Trade-off: Completeness ↔ Scalability (NP-complete barrier)"
+          },
+          {
+            "theme": "3. Application Domains",
+            "description": "Image Classification [Huang et al., 2020] → Object Detection [Elboher et al., 2024] → Reinforcement Learning [Corsi et al., 2021; Schmidt, 2024]",
+            "key_finding": "Verification complexity increases with task complexity"
+          },
+          {
+            "theme": "4. Tools and Frameworks",
+            "description": "Marabou (SMT) [Katz et al., 2019], ERAN (Abstract) [Singh et al., 2018], α,β-CROWN (SOTA) [Xu et al., 2021]",
+            "key_finding": "Marabou provides concrete counter-examples, critical for safety analysis"
+          },
+          {
+            "theme": "5. Identified Limitations",
+            "description": "Reality Gap [Dickson, 2024; Viot et al., 2022], Implementation Gap [Zhang, 2021], Scalability Barrier [Srivastava, 2023]",
+            "key_finding": "Offline verification ≠ runtime safety guarantees"
+          }
+        ],
+        "summary_box": {
+          "text": "📚 21 peer-reviewed sources (2018-2025) analyzed. Consensus: Formal methods are necessary but insufficient without addressing Reality/Implementation Gaps.",
+          "style": "Highlighted blue box"
+        },
+        "citations": [
+          "Larsen, K. et al. (2022). Formal Methods Meet Machine Learning (F3ML). LNCS, 13703.",
+          "Krichen, M. (2024). Exploring the Feasibility of Formal Methods in Machine Learning and AI.",
+          "Huang, X. et al. (2020). A survey of safety and trustworthiness of DNNs. Computer Science Review, 37.",
+          "Maity, P. (2024). Neural Networks Verification: Perspectives from Formal Method.",
+          "Elboher, Y.Y. et al. (2024). Formal Verification of DNNs for Object Detection. arXiv:2407.01295.",
+          "Corsi, D. et al. (2021). Formal Verification of Neural Networks for Safety-Critical Tasks in DRL.",
+          "Schmidt, J.M. (2024). Formal Verification of Causal Reinforcement Learning Controllers.",
+          "Katz, G. et al. (2019). The Marabou Framework for Verification and Analysis of DNNs.",
+          "Singh, G. et al. (2018). An Abstract Domain for Certifying Neural Networks.",
+          "Dickson, A. (2024). Limitations on Formal Verification for AI Safety.",
+          "Viot, A. et al. (2022). New threat on formal verification for NNs. IFAC-PapersOnLine, 55(6).",
+          "Zhang, Y. (2021). Formal Methods to Ensure Trustworthiness in Deep Learning.",
+          "Srivastava, M. (2023). Formal Verification of ML Models for Safety-Critical Applications."
+        ]
+      },
+      "design_notes": "Use numbered list with sub-bullets. Color-code each theme. Summary box at bottom with key takeaway. Citations in 2-column format at very bottom (small font, 10pt)."
+    },
+
+    {
+      "slide_number": 10,
+      "title": "Research Gaps Identified",
+      "content": {
+        "intro": "Despite extensive literature, three critical gaps remain unaddressed:",
+        "gaps": [
+          {
+            "title": "⚠️ Gap 1: The Reality Gap",
+            "description": "Formal proofs on abstract models ≠ safety in deployed code [Dickson, 2024; Viot et al., 2022]",
+            "detail": "Model assumptions (e.g., no compiler bugs, no numerical errors) often violated in practice"
+          },
+          {
+            "title": "⚠️ Gap 2: The Implementation Gap",
+            "description": "Verification ignores bugs in deep learning frameworks (PyTorch, TensorFlow) [Zhang, 2021]",
+            "detail": "Verified ONNX model ≠ safe PyTorch execution due to framework-level vulnerabilities"
+          },
+          {
+            "title": "⚠️ Gap 3: Lack of Comparative Evaluation",
+            "description": "Most studies focus on algorithmic improvements, not practical deployment workflows [Srivastava, 2023]",
+            "detail": "Missing: end-to-end pipelines with quantified Violation Rates across datasets"
+          }
+        ],
+        "contribution": {
+          "text": "💡 This Thesis Contribution: A practical, replicable PyTorch → ONNX → Marabou pipeline with quantified Reality Gap (20% Robustness Drop) across MNIST, GTSRB, and ACAS Xu benchmarks",
+          "style": "Highlighted box, accent color, bold"
+        },
+        "citations": [
+          "Dickson, A. (2024). Limitations on Formal Verification for AI Safety. LessWrong.",
+          "Viot, A. et al. (2022). New threat on formal verification for neural networks: Example and fault tolerance. IFAC-PapersOnLine, 55(6), 623-630.",
+          "Zhang, Y. (2021). Research Statement: Formal Methods to Ensure Trustworthiness in Deep Learning.",
+          "Srivastava, M. (2023). Formal Verification of Machine Learning Models for Safety-Critical Applications: A Comprehensive Survey."
+        ]
+      },
+      "design_notes": "Use warning icons with numbering. Three-column layout for gaps. Highlight the contribution box at bottom with green accent. Citations at very bottom."
+    },
+
+    {
+      "slide_number": 11,
+      "type": "section_divider",
+      "content": {
+        "section_number": "03",
+        "section_title": "Research Methodology",
+        "icon": "settings or workflow"
+      }
+    },
+
+    {
+      "slide_number": 12,
+      "title": "End-to-End Verification Pipeline",
+      "content": {
+        "workflow_steps": [
+          "1️⃣ Train neural network (PyTorch)",
+          "2️⃣ Export to ONNX format",
+          "3️⃣ Define safety specification (local robustness: ε-ball)",
+          "4️⃣ Verify with Marabou SMT solver",
+          "5️⃣ Analyze results: Safe / Unsafe / Unknown"
+        ]
+      },
+      "images": [
+        {
+          "suggestion": "Flow diagram from thesis Figure 3.1",
+          "placement": "Full width below text",
+          "caption": "Figure 3.1: End-to-End Experimental Pipeline",
+          "note": "Include: PyTorch → ONNX → Marabou → Results"
+        }
+      ],
+      "design_notes": "Use arrow flow diagram. Color-code each stage (train=blue, export=green, verify=orange, results=red)."
+    },
+
+    {
+      "slide_number": 13,
+      "title": "Datasets and Models",
+      "content": {
+        "table": {
+          "headers": ["Dataset", "Purpose", "Input Size", "Classes", "Model Architecture"],
+          "rows": [
+            ["MNIST", "Baseline (digit classification)", "28×28 grayscale", "10", "784→256→128→64→10 (448 ReLUs)"],
+            ["GTSRB", "Safety-critical (traffic signs)", "32×32 RGB", "43", "3072→512→256→128→43 (896 ReLUs)"],
+            ["ACAS Xu", "Aviation collision avoidance", "5 inputs", "5", "5→50×6→5 (300 ReLUs)"]
+          ]
+        }
+      },
+      "images": [
+        {
+          "suggestion": "Sample images from each dataset",
+          "placement": "Right column",
+          "note": "MNIST digit, GTSRB traffic sign, ACAS Xu diagram"
+        }
+      ],
+      "design_notes": "Clean table with alternating row colors. Images aligned on right."
+    },
+
+    {
+      "slide_number": 14,
+      "title": "Verification Specification",
+      "content": {
+        "definition": {
+          "title": "Local Robustness under L∞ Norm",
+          "formula": "∀x' ∈ B_ε(x): f(x') = f(x)",
+          "explanation": "If we perturb the input by at most ε, the classification must not change."
+        },
+        "parameters": {
+          "epsilon_mnist": "ε = 0.1 (10% pixel intensity)",
+          "epsilon_gtsrb": "ε = 0.02 (2% pixel intensity)",
+          "solver": "Marabou SMT Solver",
+          "timeout": "300 seconds per sample"
+        }
+      },
+      "images": [
+        {
+          "suggestion": "Visual diagram from Figure 3.2",
+          "placement": "Right side",
+          "caption": "Figure 3.2: Local Robustness Property within ε-ball",
+          "note": "Show original input, epsilon ball, and decision boundary"
+        }
+      ],
+      "design_notes": "Use mathematical notation clearly. Box the formula. Visual on right."
+    },
+
+    {
+      "slide_number": 15,
+      "type": "section_divider",
+      "content": {
+        "section_number": "04",
+        "section_title": "Results and Discussion",
+        "icon": "chart or analytics"
+      }
+    },
+
+    {
+      "slide_number": 16,
+      "title": "MNIST Verification Results: The Reality Gap",
+      "content": {
+        "key_metrics": {
+          "total_samples": "N = 10",
+          "standard_accuracy": "100.00% (10/10)",
+          "verified_robustness": "80.00% (8/10)",
+          "violation_rate": "20.00% (2/10)",
+          "robustness_drop": "−20.00%"
+        },
+        "table": {
+          "title": "Table 4.1: Individual Sample Verification Records",
+          "headers": ["Sample ID", "True Label", "Predicted", "ε", "Result", "Status", "Time (s)"],
+          "highlight_rows": [
+            ["Img 4", "4", "4", "0.1", "🔴 UNSAFE", "SAT", "0.01"],
+            ["Img 5", "1", "1", "0.1", "🔴 UNSAFE", "SAT", "0.01"]
+          ],
+          "note": "8 out of 10 samples were SAFE (UNSAT). 2 had counter-examples found."
+        }
+      },
+      "design_notes": "Use red/green color coding for Safe/Unsafe. Highlight the 20% gap prominently."
+    },
+
+    {
+      "slide_number": 17,
+      "title": "Quantifying the Reality Gap",
+      "content": {
+        "chart": {
+          "type": "bar_chart",
+          "title": "Accuracy vs. Verified Robustness",
+          "bars": [
+            {"label": "Standard Test Accuracy", "value": 100, "color": "green"},
+            {"label": "Verified Robustness", "value": 80, "color": "blue"},
+            {"label": "Reality Gap", "value": 20, "color": "red", "style": "striped"}
+          ]
+        },
+        "key_finding": {
+          "text": "📊 Reality Gap = 20 percentage points",
+          "explanation": "1 in 5 correctly classified inputs has hidden adversarial vulnerabilities"
+        }
+      },
+      "images": [
+        {
+          "suggestion": "Recreate chart from thesis or create clean bar chart",
+          "placement": "Center, full width"
+        }
+      ],
+      "design_notes": "Large, clear bar chart. Use the gap area to visually emphasize the 20% difference."
+    },
+
+    {
+      "slide_number": 18,
+      "title": "Counter-Example Analysis: What Causes Failures?",
+      "content": {
+        "text": "Marabou provided concrete adversarial examples for violated samples:",
+        "observations": [
+          "🔍 Perturbations were concentrated along vertical strokes of digits",
+          "✅ Semantic meaning preserved (digit still looks like a '4' or '1')",
+          "❌ Classification changed due to brittle pixel-level features"
+        ]
+      },
+      "images": [
+        {
+          "suggestion": "Recreate Figures 4.2 and 4.3 from thesis",
+          "placement": "Full width, two rows",
+          "layout": "Each row: Original | Perturbation Heatmap | Adversarial",
+          "caption": "Top: Sample 4 (Label: 4). Bottom: Sample 5 (Label: 1)",
+          "note": "Show 3-panel visualization: original, delta (red/blue heatmap), adversarial"
+        }
+      ],
+      "design_notes": "Use actual thesis figures if available, or recreate with clean layout. Use red-blue diverging colormap for perturbation."
+    },
+
+    {
+      "slide_number": 19,
+      "title": "Scalability Analysis: GTSRB Results",
+      "content": {
+        "text": "Verification on higher-dimensional traffic sign dataset revealed computational limits:",
+        "table": {
+          "title": "Table 4.3: GTSRB Verification Results",
+          "headers": ["Sample ID", "Traffic Sign", "Result", "Time (s)", "Violation?"],
+          "rows": [
+            ["GT-101", "Speed Limit 50", "SAFE", "1,420", "No"],
+            ["GT-102", "Stop Sign", "🔴 UNSAFE", "3,890", "Yes"],
+            ["GT-103", "Yield", "❓ TIMEOUT", "10,800", "Unknown"],
+            ["GT-104", "Priority Road", "SAFE", "2,110", "No"]
+          ]
+        },
+        "insight": {
+          "text": "⚠️ Scalability Barrier: 3072 inputs + 896 ReLUs = timeouts",
+          "style": "Warning box, orange color"
+        }
+      },
+      "design_notes": "Highlight timeout row in orange. Use warning icon for insight box."
+    },
+
+    {
+      "slide_number": 20,
+      "title": "Key Findings Summary",
+      "content": {
+        "findings": [
+          {
+            "number": "1",
+            "title": "Reality Gap Exists and is Measurable",
+            "text": "20% robustness drop on MNIST demonstrates that high test accuracy ≠ safety",
+            "icon": "alert-triangle"
+          },
+          {
+            "number": "2",
+            "title": "Failures are Deterministic, Not Random",
+            "text": "SMT solver provided concrete counter-examples, proving vulnerabilities are structural",
+            "icon": "target"
+          },
+          {
+            "number": "3",
+            "title": "Verification is Feasible for Small Networks",
+            "text": "< 0.01s per sample on MNIST (448 ReLUs) makes real-time safety checks practical",
+            "icon": "zap"
+          },
+          {
+            "number": "4",
+            "title": "Scalability Remains a Challenge",
+            "text": "GTSRB (896 ReLUs, 3072 inputs) faced timeouts, requiring approximate methods",
+            "icon": "trending-up"
+          }
+        ]
+      },
+      "design_notes": "Use 2×2 grid layout. Each finding in a colored card with icon."
+    },
+
+    {
+      "slide_number": 21,
+      "type": "section_divider",
+      "content": {
+        "section_number": "05",
+        "section_title": "Conclusion & Recommendations",
+        "icon": "check-circle"
+      }
+    },
+
+    {
+      "slide_number": 22,
+      "title": "Conclusions",
+      "content": {
+        "conclusions": [
+          {
+            "title": "Standard Testing is Insufficient",
+            "text": "Test-set accuracy is a necessary but not sufficient condition for safety deployment"
+          },
+          {
+            "title": "Formal Verification is Mandatory",
+            "text": "The 20% violation rate proves formal methods are not optional—they're the only way to find hidden vulnerabilities"
+          },
+          {
+            "title": "Pipeline is Deployment-Ready",
+            "text": "ONNX standardization makes verification accessible to ML engineers without deep SMT knowledge"
+          }
+        ]
+      },
+      "design_notes": "Use checkmark icons. Green boxes for each conclusion."
+    },
+
+    {
+      "slide_number": 23,
+      "title": "Contributions to Knowledge",
+      "content": {
+        "contributions": [
+          "📏 Quantified the Robustness Drop (20% baseline for future research)",
+          "🔧 Developed a replicable PyTorch → ONNX → Marabou pipeline",
+          "🖼️ Provided visual evidence of adversarial fragility through counter-examples",
+          "📊 Demonstrated verification feasibility for real-time safety-critical loops"
+        ]
+      },
+      "design_notes": "Use icons for each contribution. Clean, numbered list."
+    },
+
+    {
+      "slide_number": 24,
+      "title": "Recommendations",
+      "content": {
+        "industry": {
+          "title": "Industry & Policy",
+          "items": [
+            "📜 Mandate Formal Safety Certificates for high-risk AI (automotive, healthcare)",
+            "🚫 Zero-tolerance violation rate for life-safety actuators (e.g., emergency braking)",
+            "🔧 Standardize on ONNX for third-party verification audits"
+          ]
+        },
+        "research": {
+          "title": "Future Research",
+          "items": [
+            "🔍 Develop approximate methods for deep networks (ResNet-50, Transformers)",
+            "🎓 Integrate verification into training loop (verified-by-design models)",
+            "🌍 Extend beyond pixel noise to geometric/semantic transformations (rotation, lighting)"
+          ]
+        }
+      },
+      "design_notes": "Split screen: left=industry, right=research. Use different accent colors."
+    },
+
+    {
+      "slide_number": 25,
+      "title": "Limitations and Future Work",
+      "content": {
+        "limitations": [
+          "⚠️ Small 3-layer network (448 ReLUs) - scalability to deep networks remains open",
+          "⚠️ Offline verification only - runtime monitoring not addressed",
+          "⚠️ Limited to pixel-level perturbations (L∞ norm) - real-world transformations unexplored"
+        ],
+        "future_work": [
+          "→ Abstract interpretation for larger networks (avoid SMT explosion)",
+          "→ Training-time verification (certify during gradient descent)",
+          "→ Geometric invariance (rotation, scaling, atmospheric effects)"
+        ]
+      },
+      "design_notes": "Left column: limitations (orange boxes). Right column: future work (blue boxes with arrows)."
+    },
+
+    {
+      "slide_number": 26,
+      "title": "Selected References",
+      "content": {
+        "note": "Full reference list available in thesis document. Key sources cited in this presentation:",
+        "references": [
+          {
+            "category": "Surveys & Reviews",
+            "items": [
+              "Huang, X. et al. (2020). A survey of safety and trustworthiness of deep neural networks: Verification, testing, adversarial attack and defence, and interpretability. Computer Science Review, 37.",
+              "Zhang, J. & Li, J. (2020). Testing and verification of neural-network-based safety-critical control software: A systematic literature review. Information and Software Technology, 123.",
+              "Srivastava, M. (2023). Formal Verification of Machine Learning Models for Safety-Critical Applications: A Comprehensive Survey."
+            ]
+          },
+          {
+            "category": "Verification Tools & Methods",
+            "items": [
+              "Katz, G. et al. (2019). The Marabou Framework for Verification and Analysis of Deep Neural Networks. CAV 2019.",
+              "Singh, G. et al. (2018). An Abstract Domain for Certifying Neural Networks. POPL 2019.",
+              "Elboher, Y.Y. et al. (2024). Formal Verification of Deep Neural Networks for Object Detection. arXiv:2407.01295."
+            ]
+          },
+          {
+            "category": "Gaps & Challenges",
+            "items": [
+              "Dickson, A. (2024). Limitations on Formal Verification for AI Safety. LessWrong.",
+              "Viot, A. et al. (2022). New threat on formal verification for neural networks: Example and fault tolerance. IFAC-PapersOnLine, 55(6), 623-630.",
+              "Zhang, Y. (2021). Research Statement: Formal Methods to Ensure Trustworthiness in Deep Learning."
+            ]
+          },
+          {
+            "category": "Application Domains",
+            "items": [
+              "Davidoff, A., Couder, J., & Ochoa, O. (2024). Supporting Formal Methods for Machine Learning Verification in Urban Air Mobility.",
+              "Corsi, D. et al. (2021). Formal Verification of Neural Networks for Safety-Critical Tasks in Deep Reinforcement Learning.",
+              "Larsen, K. et al. (2022). Formal Methods Meet Machine Learning (F3ML). LNCS, 13703, 393-405."
+            ]
+          }
+        ]
+      },
+      "design_notes": "Use 2-column layout. Group by category. Small font (12pt) for space efficiency. Use APA citation style. Color-code categories."
+    },
+
+    {
+      "slide_number": 27,
+      "type": "closing_slide",
+      "content": {
+        "title": "Thank You",
+        "subtitle": "Questions?",
+        "contact": {
+          "email": "mahadi.abuhuraira@nileuniversity.edu.ng",
+          "github": "https://github.com/mamt4real0015/msc-thesis/",
+          "researchgate": "ResearchGate: Mahadi Abuhuraira Tukur"
+        },
+        "acknowledgments": "Special thanks to Assoc. Prof. Muhammad Suleiman (Supervisor), Department of Computer Science, Nile University of Nigeria"
+      },
+      "design_notes": "Clean, centered. Simple background. Contact info at bottom. University logo if available."
+    }
+  ],
+
+  "image_specifications": {
+    "general_guidelines": {
+      "quality": "High resolution (min 1920×1080 for full-slide images)",
+      "style": "Modern, professional, consistent color palette",
+      "format": "PNG or SVG for diagrams, JPG for photos",
+      "attribution": "Include figure numbers and captions from thesis where applicable"
+    },
+    "specific_images_needed": [
+      {
+        "name": "safety_critical_collage",
+        "slides": [3],
+        "description": "Collage showing autonomous car, medical AI, drone/aircraft",
+        "style": "Modern, clean, professional stock photos or illustrations",
+        "colors": "Match presentation theme (blues)"
+      },
+      {
+        "name": "verification_taxonomy",
+        "slides": [8],
+        "description": "Recreate Figure 2.1 from thesis (complete vs incomplete methods)",
+        "style": "Flowchart/tree diagram",
+        "tool": "Draw.io, Lucidchart, or PowerPoint SmartArt"
+      },
+      {
+        "name": "pipeline_diagram",
+        "slides": [11],
+        "description": "Recreate Figure 3.1 - End-to-End Pipeline",
+        "components": "PyTorch → ONNX → Marabou → Results",
+        "style": "Horizontal flow diagram with icons",
+        "colors": "Blue (train), green (export), orange (verify), red (results)"
+      },
+      {
+        "name": "epsilon_ball_diagram",
+        "slides": [13],
+        "description": "Recreate Figure 3.2 - Local robustness visualization",
+        "components": "Original input point, epsilon ball, decision boundary",
+        "style": "2D geometric diagram",
+        "tool": "Mathematical plotting or vector graphics"
+      },
+      {
+        "name": "mnist_samples",
+        "slides": [12],
+        "description": "Sample MNIST digits (0-9)",
+        "style": "Clean, white background, organized grid"
+      },
+      {
+        "name": "gtsrb_samples",
+        "slides": [12],
+        "description": "Sample German traffic signs",
+        "style": "Clean, organized grid showing variety"
+      },
+      {
+        "name": "reality_gap_chart",
+        "slides": [16],
+        "description": "Bar chart: 100% accuracy vs 80% verified vs 20% gap",
+        "style": "Clean bar chart with color coding",
+        "colors": "Green (accuracy), blue (verified), red (gap)"
+      },
+      {
+        "name": "counterexample_sample4",
+        "slides": [17],
+        "description": "Recreate Figure 4.2 - 3-panel visualization",
+        "panels": "Original digit 4 | Perturbation heatmap (red/blue) | Adversarial image",
+        "style": "Side-by-side panels with captions",
+        "colormap": "RdBu (red-blue diverging) for perturbation"
+      },
+      {
+        "name": "counterexample_sample5",
+        "slides": [17],
+        "description": "Recreate Figure 4.3 - 3-panel visualization",
+        "panels": "Original digit 1 | Perturbation heatmap | Adversarial image",
+        "style": "Same as counterexample_sample4"
+      },
+      {
+        "name": "gtsrb_workflow",
+        "slides": [18],
+        "description": "Optional: Recreate Figure 4.4 - GTSRB decision workflow",
+        "style": "Flowchart showing computational bottleneck"
+      }
+    ]
+  },
+
+  "animation_suggestions": {
+    "slide_transitions": "Fade or subtle slide (avoid distracting animations)",
+    "bullet_reveals": "Appear one-by-one on click for complex slides (5, 6, 19, 23)",
+    "emphasis": "Zoom or pulse for key metrics (20% violation rate, Reality Gap)",
+    "charts": "Build-up animation (bars appear sequentially)",
+    "avoid": "Spinning, flying, or overly flashy transitions"
+  },
+
+  "presentation_delivery_notes": {
+    "time_allocation": {
+      "introduction": "2-3 minutes (slides 1-6)",
+      "literature_review": "1-2 minutes (slides 7-9)",
+      "methodology": "3-4 minutes (slides 10-13)",
+      "results": "5-7 minutes (slides 14-19) - MOST IMPORTANT",
+      "conclusion": "2-3 minutes (slides 20-24)",
+      "questions": "5-10 minutes"
+    },
+    "key_talking_points": {
+      "slide_3": "Emphasize real-world stakes - autonomous cars, medical AI",
+      "slide_4": "The illusion of safety is the core problem",
+      "slide_15": "Reality Gap is THE key finding - 20% is huge",
+      "slide_16": "Visualize the gap clearly - this is your main contribution",
+      "slide_17": "Counter-examples prove failures are not random",
+      "slide_18": "Acknowledge scalability as a limitation",
+      "slide_23": "Recommendations show practical impact"
+    },
+    "anticipated_questions": [
+      "Q: Why only 10 samples? A: Computational cost + proof of concept. Scalability study on GTSRB shows challenges.",
+      "Q: Can you verify larger networks? A: Not with complete methods (SMT). Need approximate methods (abstract interpretation).",
+      "Q: How does this compare to adversarial training? A: Different goals - training improves robustness, verification proves it.",
+      "Q: What about other verification tools (ERAN, ProVe)? A: Future work. This thesis focused on Marabou as proof of concept.",
+      "Q: Is 20% violation rate acceptable? A: Absolutely not for safety-critical systems. Zero-tolerance needed."
+    ]
+  },
+
+  "technical_specifications": {
+    "slide_dimensions": "16:9 aspect ratio (1920×1080 or 1280×720)",
+    "file_format": "PPTX (PowerPoint) or PDF (for compatibility)",
+    "fonts_embedded": true,
+    "backup_plan": "Export to PDF to avoid font/formatting issues on presentation computer",
+    "handout": "Generate 2-slides-per-page handout PDF for committee"
+  },
+
+  "citation_formatting_guidelines": {
+    "in_text_citation_style": "Author-Year (APA Style)",
+    "examples": [
+      "Single author: [Maity, 2024]",
+      "Two authors: [Zhang & Li, 2020]",
+      "Three or more: [Huang et al., 2020]",
+      "Multiple citations: [Dickson, 2024; Viot et al., 2022]"
+    ],
+    "placement": {
+      "inline": "After the relevant statement in square brackets",
+      "slide_footer": "Full citations at bottom of slide in small font (10-12pt, gray color #6B7280)",
+      "format": "APA 7th edition style"
+    },
+    "footer_format": {
+      "font_size": "10-12pt",
+      "color": "#6B7280 (gray)",
+      "alignment": "Left-aligned",
+      "spacing": "Single-spaced, 0.5 line between citations",
+      "example": "Huang, X. et al. (2020). A survey of safety and trustworthiness of deep neural networks. Computer Science Review, 37."
+    },
+    "guidelines": [
+      "Every factual claim on problem statement slides (3-4, 10) must have citation",
+      "Literature review slides (8-9) must cite all mentioned tools and methods",
+      "Results slides cite methodology papers for verification tools used",
+      "Use consistent citation style throughout presentation",
+      "Avoid overcrowding - max 4-5 citations per slide footer",
+      "For slides with many citations, use 2-column footer layout"
+    ]
+  },
+
+  "additional_notes": {
+    "branding": "If university provides official PowerPoint template, use it. Otherwise, use professional academic theme.",
+    "accessibility": "Ensure sufficient color contrast (WCAG AA standard). Avoid red-green only distinctions.",
+    "backup_slides": "Prepare 2-3 extra slides with additional details (e.g., full Table 4.1, mathematical proofs) in case of detailed questions.",
+    "practice": "Rehearse to stay within 15-20 minutes. Focus on clear, confident delivery of key findings (Reality Gap, 20% violation rate).",
+    "academic_integrity": "All citations must match the references in the thesis document. Verify accuracy of all cited claims.",
+    "slide_27_references": "The References slide (26) provides a curated selection. Full bibliography available in thesis appendix."
+  }
+}

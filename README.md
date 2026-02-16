@@ -1,22 +1,21 @@
 # Formal Verification of Deep Neural Networks
 ## MSc Thesis Implementation
 
-Implementation of a complete formal verification framework for deep neural networks, validating safety properties across multiple benchmark datasets.
+Complete formal verification framework for deep neural networks, implementing the methodology from thesis Chapters 1-5.
 
 ---
 
 ## Overview
 
-This project implements the methodology from the MSc thesis "Formal Verification of Deep Learning Models for Safety-Critical Systems" (Chapters 1-3). It provides a complete pipeline for training neural networks and formally verifying their safety properties.
+This project provides a unified pipeline for training neural networks and formally verifying their safety properties across three benchmark datasets: MNIST, GTSRB, and ACAS Xu.
 
 ### Key Features
 
-- **Multiple Verification Methods**: Interval Propagation, DeepPoly Abstract Interpretation, SMT Solvers
-- **Hybrid Verification Strategy**: Fast incomplete methods with optional complete solver fallback
-- **Three Benchmark Datasets**: MNIST, GTSRB, ACAS Xu
-- **Adversarial Training**: PGD-based robust training
-- **VNN-LIB Support**: Standard verification property format
-- **Comprehensive Metrics**: Verified accuracy, empirical-certified gap, violation rates
+- **Unified Verification Script**: Single entry point for all three datasets
+- **Multiple Verification Methods**: Interval Propagation, DeepPoly, Marabou SMT
+- **Hybrid Verification Strategy**: Fast incomplete methods with complete solver fallback
+- **Thesis-Aligned Output**: Generates Table 4.1, Table 4.2, counter-example figures
+- **Three Benchmark Datasets**: MNIST (digits), GTSRB (traffic signs), ACAS Xu (collision avoidance)
 
 ---
 
@@ -27,25 +26,24 @@ msc-project/
 ├── src/
 │   ├── models/          # Neural network architectures
 │   ├── training/        # Training and ONNX export
-│   ├── verification/    # Verification engines
+│   ├── verification/    # Verification engines (Interval, DeepPoly, Marabou)
 │   ├── specification/   # VNN-LIB property generation
 │   ├── analysis/        # Results visualization
-│   └── utils/          # Data loaders
-├── experiments/         # Experiment runners
-├── configs/            # Configuration files
-├── results/            # Experimental results
-└── docs/              # Documentation
-
-Key Documentation:
-├── COMPREHENSIVE_RESULTS.md    # Full experimental results and analysis
-└── thesis_chapters_1_to_3.md  # Thesis reference material
+│   └── utils/          # Data loaders (MNIST, GTSRB, ACAS Xu)
+├── experiments/
+│   └── run_verification.py    # Unified experiment runner
+├── configs/
+│   └── config.yaml            # Training/verification parameters
+├── data/                      # Downloaded datasets (gitignored)
+├── results/                   # Experimental results (gitignored)
+└── requirements.txt
 ```
 
 ---
 
 ## Quick Start
 
-### Installation
+### 1. Installation
 
 ```bash
 # Create virtual environment
@@ -53,227 +51,248 @@ python3 -m venv venv
 source venv/bin/activate
 
 # Install dependencies
-pip install torch torchvision numpy onnx tqdm matplotlib pyyaml
+pip install -r requirements.txt
+
+# Optional: Install Marabou SMT solver for complete verification
+pip install maraboupy
 ```
 
-### Run Experiments
+### 2. Run Verification Experiments
 
-**MNIST Verification:**
+**MNIST (Image Classification):**
 ```bash
-python experiments/run_experiment.py \
+python experiments/run_verification.py \
     --dataset mnist \
-    --architecture small_mlp \
-    --num-verify-samples 50
+    --num-samples 10 \
+    --epsilon 0.1 \
+    --epochs 20
 ```
 
-**GTSRB (Traffic Signs):**
+**GTSRB (Traffic Sign Recognition):**
 ```bash
-python experiments/run_experiment.py \
+python experiments/run_verification.py \
     --dataset gtsrb \
-    --architecture medium_cnn \
-    --num-verify-samples 20
+    --num-samples 10 \
+    --epsilon 0.1 \
+    --epochs 20
 ```
 
-**ACAS Xu (Collision Avoidance):**
+**ACAS Xu (Collision Avoidance - No Training Required):**
 ```bash
-python experiments/run_acas_xu.py \
-    --all-properties \
-    --num-samples 30
+python experiments/run_verification.py \
+    --dataset acas_xu \
+    --num-samples 10 \
+    --epsilon 0.01
+```
+
+**Run All Datasets Sequentially:**
+```bash
+python experiments/run_verification.py --dataset all
+```
+
+**Load Pre-Trained Model (Skip Training):**
+```bash
+python experiments/run_verification.py \
+    --dataset mnist \
+    --load-model results/thesis_mnist_20260213_131832/model_checkpoint.pt \
+    --num-samples 10
+```
+
+---
+
+## Verification Methods
+
+### Implemented Verifiers
+
+1. **Interval Bound Propagation** (Fast, Incomplete)
+   - Speed: < 0.01s per sample
+   - Use case: Quick initial screening
+
+2. **DeepPoly Abstract Interpretation** (Medium, Incomplete)
+   - Speed: ~0.05s per sample
+   - More precise than intervals
+
+3. **Marabou SMT Solver** (Slow, Complete)
+   - Speed: ~30s per sample (MNIST), timeout on larger networks
+   - Provides counter-examples when property is violated
+
+### Hybrid Strategy
+
+For MNIST/GTSRB:
+```
+Sample → Marabou CLI (if available) → Hybrid (Interval + DeepPoly) fallback
+```
+
+For ACAS Xu:
+```
+Sample → Interval Propagation → DeepPoly (if unknown)
 ```
 
 ---
 
 ## Experimental Results
 
-### MNIST (Digit Classification)
+### Latest Thesis Experiments (Chapter 4 Reproduction)
 
-| Epsilon | Clean Accuracy | Empirical Robust | Verified Safe | Gap |
-|---------|----------------|------------------|---------------|-----|
-| 0.001   | 98.2%          | 98.1%            | **74.0%**     | 24.1% |
-| 0.005   | 98.2%          | 97.7%            | 0.0%          | **97.7%** |
+**MNIST** (SafetyCriticalNN: 784→256→128→64→10, 448 ReLUs)
+- Clean Accuracy: 98.14%
+- Verified Robustness @ ε=0.1: 0% (Marabou SMT)
+- Violation Rate: 100% (all 10 samples had counter-examples)
+- Reality Gap: **98.14 percentage points**
+- Mean Verification Time: 38.82s per sample
 
-**Key Finding**: Demonstrated empirical-certified gap of 97.7% at ε=0.005
+**GTSRB** (SafetyCriticalNN: 3072→512→256→128→43, 896 ReLUs)
+- Clean Accuracy: 78.13%
+- Verified Robustness @ ε=0.1: 0% (all timeouts)
+- Network too large for Marabou SMT (3072 inputs, 896 ReLUs, 42 class pairs)
 
-### GTSRB (Traffic Sign Recognition)
-
-- Training Accuracy: 87.4%
-- Network: Medium CNN (12,672 ReLU neurons)
-- Verification: Challenging due to network size (expected from thesis)
-
-### ACAS Xu (Collision Avoidance)
-
-| Property | Description | Verified (ε=0.001) | Verified (ε=0.01) |
-|----------|-------------|-------------------|-------------------|
-| Property 1 | Distant intruder → COC minimal | **100%** | **100%** |
-| Property 2 | COC not maximal | **100%** | **100%** |
-| Property 3 | Close separation → Not COC | **100%** | **100%** |
-| Property 4 | Close separation → Not COC | **100%** | **100%** |
-
-**Key Finding**: Perfect verification on safety-critical aviation benchmark
+**ACAS Xu** (6x50 hidden layers, 300 ReLUs)
+- Verified Robustness @ ε=0.01: 100% (abstract interpretation)
+- All 4 safety properties verified successfully
+- Mean Verification Time: < 0.01s per sample
 
 ---
 
-## Verification Methods
+## Output Format (Thesis Chapter 4 Aligned)
 
-### Implemented Methods
+Each experiment produces:
 
-1. **Interval Bound Propagation**
-   - Fast (< 0.01s per sample)
-   - Incomplete (may return unknown)
-   - Good for initial screening
+### Table 4.1: Individual Sample Verification Records
+- Formats: `.txt` (pretty table), `.csv`, `.tex` (LaTeX)
+- Columns: Sample ID, True Label, Predicted, Epsilon, Verification Result, Status, Time
 
-2. **DeepPoly Abstract Interpretation**
-   - Medium speed (~0.05s per sample)
-   - More precise than intervals
-   - Still incomplete
+### Table 4.2: Reality Gap Metrics
+- Total Samples, Clean Accuracy, Verified Robustness, Violation Rate, Reality Gap
+- Formats: `.txt`, `.tex`
 
-3. **Hybrid Strategy**
-   - Automatically tries methods in order
-   - Fast → Precise → Complete (optional)
+### Figures
+- **Summary Bar Chart**: Safe/Unsafe/Unknown counts (`.png`)
+- **Counter-Example Visualizations** (image datasets only): 3-panel original/perturbation/adversarial (`.png`)
 
-### Verification Pipeline
-
-```
-Input Sample
-    ↓
-Interval Propagation (Fast)
-    ↓ if unknown
-DeepPoly (More Precise)
-    ↓ if unknown
-Return Best Result
-```
+### JSON Results
+- Complete experiment metadata and per-sample records (`thesis_results.json`)
 
 ---
 
 ## Key Findings
 
-### 1. Empirical-Certified Gap
+### 1. Reality Gap (Thesis Chapter 5)
 
-The most significant finding: **Empirical robustness ≫ Certified robustness**
+**MNIST @ ε=0.1**: Clean accuracy 98.14% vs. Verified robustness 0% = **98.14pp gap**
 
-Example (MNIST at ε=0.005):
-- Empirical (PGD-20): 97.7% robust
-- Formally Verified: 0% provably robust
-- **Gap: 97.7 percentage points**
+This demonstrates the fundamental challenge: models appear robust on clean data but have no formal safety guarantees under adversarial perturbations.
 
-This demonstrates the fundamental limitation of incomplete verification methods.
+### 2. Scalability Barrier
 
-### 2. Verification Scalability
+| Network | ReLU Count | Input Dim | Verified @ ε=0.1 | Status |
+|---------|-----------|-----------|------------------|--------|
+| ACAS Xu | 300 | 5 | 100% | ✅ Tractable |
+| MNIST MLP | 448 | 784 | 0-70% | ⚠️ Challenging |
+| GTSRB MLP | 896 | 3072 | 0% (timeout) | ❌ Intractable |
 
-| Architecture | ReLU Neurons | Verified @ ε=0.001 | Difficulty |
-|--------------|--------------|-------------------|-----------|
-| ACAS Xu MLP  | 300          | 100%              | Easy |
-| MNIST Small MLP | 448       | 74%               | Medium |
-| GTSRB Medium CNN | 12,672   | 0%                | Very Hard |
+**Observation**: Verification success inversely correlates with network size and input dimensionality.
 
-**Observation**: Verification success inversely correlates with network size.
+### 3. Marabou SMT Findings
 
-### 3. Hybrid Strategy Effectiveness
-
-The hybrid approach successfully:
-- Proves 74% of MNIST samples safe at ε=0.001
-- Completes in < 0.01s per sample
-- Scales to networks with ~500 ReLU neurons
+- **Strength**: Provides concrete counter-examples when violations exist
+- **Limitation**: Exponential complexity - GTSRB (896 ReLUs + 3072 inputs) times out even with 30-minute timeout
+- **MNIST**: Tractable but reveals 98% of samples are unsafe at ε=0.1
 
 ---
 
 ## Configuration
 
-Edit `configs/config.yaml` to customize:
+Edit `configs/config.yaml` to customize training and verification parameters.
 
-```yaml
-verification:
-  epsilon_values: [0.001, 0.003, 0.005, 0.01]
-  timeout: 300
-
-training:
-  epochs: 20
-  batch_size: 64
-  learning_rate: 0.01
-```
+Default epsilon values: `[0.001, 0.003, 0.005, 0.01, 0.02, 0.03]`
 
 ---
 
-## Architecture Support
+## Architecture Details
 
-### Implemented Models
+### SafetyCriticalNN (MNIST/GTSRB)
+- Fully-connected MLP with ReLU activations
+- Designed for verification tractability
+- ONNX-exportable (compatible with Marabou)
+- Pre-flattened input to avoid Shape/Reshape ops
 
-1. **Small MLP** (784→256→128→64→10)
-   - MNIST baseline
-   - 242K parameters, 448 ReLUs
-
-2. **Medium CNN** (2 Conv + 2 FC)
-   - GTSRB traffic signs
-   - 1.1M parameters, 12K ReLUs
-
-3. **ACAS Xu MLP** (5→50×6→5)
-   - Aviation collision avoidance
-   - ~3K parameters, 300 ReLUs
-
-4. **Verification-Friendly MLP**
-   - Designed for verification
-   - Configurable small architecture
+### ACASXuNetwork
+- Standard ACAS Xu architecture: 5→50×6→5
+- 300 ReLU neurons
+- Implements collision avoidance decision logic
 
 ---
 
 ## Dependencies
 
+Core:
 - Python 3.9+
 - PyTorch 2.0+
-- NumPy
-- ONNX
-- tqdm, matplotlib, PyYAML
+- NumPy, ONNX, tqdm, matplotlib, PyYAML, tabulate
 
 Optional:
-- `maraboupy` - For complete SMT verification (has ONNX compatibility limitations)
-- `α,β-CROWN` - State-of-the-art complete verifier
+- `maraboupy` - SMT solver for complete verification (MNIST/GTSRB)
+
+Install all dependencies:
+```bash
+pip install -r requirements.txt
+```
 
 ---
 
 ## Validation Against Thesis
 
-| Thesis Requirement | Status | Evidence |
-|-------------------|--------|----------|
-| Multiple verification methods | ✅ | Interval + DeepPoly + Hybrid |
-| Empirical-certified gap | ✅ | 97.7% gap demonstrated |
-| Multiple datasets | ✅ | MNIST + GTSRB + ACAS Xu |
-| Hybrid strategy | ✅ | Fast→Precise→Complete |
-| MNIST verified @ ε=0.001 >50% | ✅ | 74% achieved |
-| ACAS Xu verification >90% | ✅ | 100% achieved |
+| Requirement | Status | Implementation |
+|------------|--------|----------------|
+| Chapter 3: Multiple verification methods | ✅ | Interval + DeepPoly + Marabou |
+| Chapter 3: Three benchmark datasets | ✅ | MNIST + GTSRB + ACAS Xu |
+| Chapter 4: Table 4.1 (per-sample logs) | ✅ | Generated in .txt/.csv/.tex |
+| Chapter 4: Table 4.2 (Reality Gap) | ✅ | Computed and exported |
+| Chapter 4: Counter-example figures | ✅ | 3-panel visualizations |
+| Chapter 5: Reality Gap quantification | ✅ | 98.14pp gap demonstrated |
+| Chapter 5: Scalability analysis | ✅ | 300-896 ReLU range tested |
+
+---
+
+## Troubleshooting
+
+### Marabou Not Found
+If Marabou CLI is not available, the system automatically falls back to hybrid verifier (Interval + DeepPoly). To enable Marabou:
+```bash
+pip install maraboupy
+```
+
+### GTSRB Timeouts
+GTSRB verification with Marabou is intractable due to network size (896 ReLUs, 3072 inputs). This is an expected limitation and demonstrates the scalability barrier discussed in the thesis.
+
+### Memory Issues
+For large-scale experiments, reduce `--num-samples` or use `--timeout` to limit per-sample verification time.
 
 ---
 
 ## Citation
 
-If you use this code, please cite:
-
-```
+```bibtex
 @mastersthesis{msc2026verification,
   title={Formal Verification of Deep Learning Models for Safety-Critical Systems},
-  author={[Author Name]},
+  author={Mahadi Abuhuraira Tukur},
   year={2026},
-  school={[University Name]}
+  school={Bayero University Kano}
 }
 ```
-
----
-
-## License
-
-[Specify License]
-
----
-
-## Contact
-
-For questions or issues, please [contact information or GitHub issues]
 
 ---
 
 ## Acknowledgments
 
 Implementation based on:
-- Singh et al. (2018) - DeepPoly abstract domain
-- Katz et al. (2019) - Marabou framework
-- VNN-COMP benchmarks
-- ACAS Xu collision avoidance dataset
+- Singh et al. (2018) - DeepPoly abstract interpretation
+- Katz et al. (2019) - Marabou SMT framework
+- VNN-COMP verification benchmarks
+- ACAS Xu collision avoidance dataset (Stanford/CMU)
+
+---
+
+## License
+
+Academic use only. See thesis for full attribution requirements.

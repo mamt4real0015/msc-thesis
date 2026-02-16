@@ -1,723 +1,781 @@
 """
-Generate Thesis Defense Presentation
-Creates a comprehensive PowerPoint presentation with results, charts, and analysis.
+Generate M.Sc. Thesis Defense Presentation
+Based on presentation_prompt.json specifications
 """
 
-import sys
-from pathlib import Path
-project_root = Path(__file__).parent
-sys.path.insert(0, str(project_root))
-
+import json
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+import seaborn as sns
+import numpy as np
 from pptx import Presentation
 from pptx.util import Inches, Pt
 from pptx.enum.text import PP_ALIGN, MSO_ANCHOR
 from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_SHAPE
-import json
+import os
 
-# Theme colors
-DARK_BLUE = RGBColor(31, 78, 121)
-LIGHT_BLUE = RGBColor(68, 114, 196)
-ACCENT_GREEN = RGBColor(112, 173, 71)
-ACCENT_RED = RGBColor(192, 80, 77)
-DARK_GRAY = RGBColor(64, 64, 64)
-LIGHT_GRAY = RGBColor(242, 242, 242)
+# Load presentation specifications
+with open('presentation_prompt.json', 'r') as f:
+    spec = json.load(f)
 
+# Color palette from spec
+COLORS = {
+    'primary': RGBColor(30, 58, 138),      # #1E3A8A
+    'secondary': RGBColor(59, 130, 246),   # #3B82F6
+    'accent': RGBColor(239, 76, 68),       # #EF4444
+    'success': RGBColor(16, 185, 129),     # #10B981
+    'warning': RGBColor(245, 158, 11),     # #F59E0B
+    'text_primary': RGBColor(31, 41, 55),  # #1F2937
+    'text_secondary': RGBColor(107, 114, 128),  # #6B7280
+}
 
-def add_title_slide(prs, title, subtitle):
-    """Add title slide."""
-    slide = prs.slides.add_slide(prs.slide_layouts[0])
-    title_shape = slide.shapes.title
-    subtitle_shape = slide.placeholders[1]
+# Create presentation
+prs = Presentation()
+prs.slide_width = Inches(13.333)  # 16:9 aspect ratio (1920x1080 @ 144 DPI)
+prs.slide_height = Inches(7.5)
 
-    title_shape.text = title
-    subtitle_shape.text = subtitle
+def hex_to_rgb(hex_color):
+    """Convert hex color to RGB tuple"""
+    hex_color = hex_color.lstrip('#')
+    return tuple(int(hex_color[i:i+2], 16) for i in (0, 2, 4))
 
-    # Format title
-    title_shape.text_frame.paragraphs[0].font.size = Pt(44)
-    title_shape.text_frame.paragraphs[0].font.bold = True
-    title_shape.text_frame.paragraphs[0].font.color.rgb = DARK_BLUE
+def add_title_slide(content):
+    """Slide 1: Title Slide"""
+    slide = prs.slides.add_slide(prs.slide_layouts[6])  # Blank layout
 
-    return slide
+    # Gradient background (navy to blue)
+    background = slide.background
+    fill = background.fill
+    fill.gradient()
+    fill.gradient_angle = 90.0
+    fill.gradient_stops[0].color.rgb = COLORS['primary']
+    fill.gradient_stops[1].color.rgb = COLORS['secondary']
 
-
-def add_section_header(prs, title):
-    """Add section header slide."""
-    slide = prs.slides.add_slide(prs.slide_layouts[2])
-    title_shape = slide.shapes.title
-    title_shape.text = title
-
-    # Format
-    title_shape.text_frame.paragraphs[0].font.size = Pt(44)
-    title_shape.text_frame.paragraphs[0].font.bold = True
-    title_shape.text_frame.paragraphs[0].font.color.rgb = DARK_BLUE
-    title_shape.text_frame.paragraphs[0].alignment = PP_ALIGN.CENTER
-
-    return slide
-
-
-def add_content_slide(prs, title, bullet_points=None):
-    """Add content slide with title and bullet points."""
-    slide = prs.slides.add_slide(prs.slide_layouts[1])
-    title_shape = slide.shapes.title
-    body_shape = slide.placeholders[1]
-
-    title_shape.text = title
-    title_shape.text_frame.paragraphs[0].font.size = Pt(32)
-    title_shape.text_frame.paragraphs[0].font.color.rgb = DARK_BLUE
-
-    if bullet_points:
-        text_frame = body_shape.text_frame
-        text_frame.clear()
-
-        for point in bullet_points:
-            p = text_frame.add_paragraph()
-            p.text = point
-            p.level = 0
-            p.font.size = Pt(18)
-            p.space_after = Pt(12)
-
-    return slide
-
-
-def add_table_slide(prs, title, headers, rows):
-    """Add slide with a table."""
-    slide = prs.slides.add_slide(prs.slide_layouts[5])
-    title_shape = slide.shapes.title
-    title_shape.text = title
-    title_shape.text_frame.paragraphs[0].font.size = Pt(32)
-    title_shape.text_frame.paragraphs[0].font.color.rgb = DARK_BLUE
-
-    # Add table
-    rows_count = len(rows) + 1  # +1 for header
-    cols_count = len(headers)
-    left = Inches(0.5)
-    top = Inches(2.0)
-    width = Inches(9.0)
-    height = Inches(0.5)
-
-    table = slide.shapes.add_table(rows_count, cols_count, left, top, width, height).table
-
-    # Set column widths
-    for i in range(cols_count):
-        table.columns[i].width = Inches(9.0 / cols_count)
-
-    # Add headers
-    for i, header in enumerate(headers):
-        cell = table.rows[0].cells[i]
-        cell.text = header
-        cell.text_frame.paragraphs[0].font.bold = True
-        cell.text_frame.paragraphs[0].font.size = Pt(14)
-        cell.fill.solid()
-        cell.fill.fore_color.rgb = LIGHT_BLUE
-        cell.text_frame.paragraphs[0].font.color.rgb = RGBColor(255, 255, 255)
-
-    # Add data
-    for i, row in enumerate(rows):
-        for j, value in enumerate(row):
-            cell = table.rows[i + 1].cells[j]
-            cell.text = str(value)
-            cell.text_frame.paragraphs[0].font.size = Pt(12)
-
-            # Alternate row colors
-            if i % 2 == 0:
-                cell.fill.solid()
-                cell.fill.fore_color.rgb = LIGHT_GRAY
-
-    return slide
-
-
-def create_presentation():
-    """Create the full thesis defense presentation."""
-
-    prs = Presentation()
-    prs.slide_width = Inches(10)
-    prs.slide_height = Inches(7.5)
-
-    print("Creating presentation slides...")
-
-    # Slide 1: Title
-    print("  1. Title slide")
-    add_title_slide(
-        prs,
-        "Formal Verification of Deep Neural Networks",
-        "Implementation and Evaluation for Safety-Critical Systems\n\nMSc Thesis Defense\n[Your Name]\n[Date]"
+    # Title
+    title_box = slide.shapes.add_textbox(
+        Inches(0.5), Inches(2.0), Inches(12.333), Inches(1.5)
     )
+    title_frame = title_box.text_frame
+    title_frame.word_wrap = True
+    p = title_frame.paragraphs[0]
+    p.text = content['title']
+    p.font.size = Pt(42)
+    p.font.bold = True
+    p.font.color.rgb = RGBColor(255, 255, 255)
+    p.alignment = PP_ALIGN.CENTER
 
-    # Slide 2: Agenda
-    print("  2. Agenda")
-    add_content_slide(
-        prs,
-        "Agenda",
-        [
-            "1. Introduction & Motivation",
-            "2. Background: Neural Network Verification",
-            "3. Problem Statement",
-            "4. Methodology & Implementation",
-            "5. Experimental Setup",
-            "6. Results & Analysis",
-            "7. Key Contributions",
-            "8. Limitations & Future Work",
-            "9. Conclusion"
-        ]
+    # Subtitle
+    subtitle_box = slide.shapes.add_textbox(
+        Inches(0.5), Inches(3.6), Inches(12.333), Inches(0.6)
     )
+    sub_frame = subtitle_box.text_frame
+    p = sub_frame.paragraphs[0]
+    p.text = content['subtitle']
+    p.font.size = Pt(24)
+    p.font.color.rgb = RGBColor(200, 220, 255)
+    p.alignment = PP_ALIGN.CENTER
 
-    # Slide 3: Section - Introduction
-    print("  3. Introduction section")
-    add_section_header(prs, "Introduction & Motivation")
+    # Author and details
+    details = [
+        content['author'],
+        content['degree'],
+        content['institution'],
+        '',
+        content['supervisor'],
+        content['date']
+    ]
 
-    # Slide 4: Why Verification?
-    print("  4. Why verification")
-    add_content_slide(
-        prs,
-        "Why Formal Verification?",
-        [
-            "🚗 Deep Learning in Safety-Critical Systems:",
-            "   • Autonomous vehicles (perception, decision-making)",
-            "   • Aviation (collision avoidance - ACAS Xu)",
-            "   • Medical diagnosis and treatment planning",
-            "",
-            "⚠️ Challenge: Neural networks are black boxes",
-            "   • High accuracy but unpredictable behavior",
-            "   • Vulnerable to adversarial examples",
-            "   • Difficult to provide safety guarantees",
-            "",
-            "✅ Solution: Formal verification provides mathematical proofs of safety"
-        ]
+    details_box = slide.shapes.add_textbox(
+        Inches(0.5), Inches(4.8), Inches(12.333), Inches(2.0)
     )
+    details_frame = details_box.text_frame
+    for i, line in enumerate(details):
+        if i > 0:
+            details_frame.add_paragraph()
+        p = details_frame.paragraphs[i]
+        p.text = line
+        p.font.size = Pt(18 if i < 3 else 16)
+        p.font.color.rgb = RGBColor(255, 255, 255)
+        p.alignment = PP_ALIGN.CENTER
 
-    # Slide 5: Adversarial Examples
-    print("  5. Adversarial examples")
-    add_content_slide(
-        prs,
-        "The Adversarial Example Problem",
-        [
-            "Small perturbations can cause misclassification:",
-            "",
-            "   Original Image + Tiny Noise = Wrong Prediction",
-            "   (Correct: 'Panda')    (Imperceptible)    (Wrong: 'Gibbon')",
-            "",
-            "Key Questions:",
-            "   • Can we prove a model is robust?",
-            "   • How robust is robust enough?",
-            "   • Can we verify safety properties formally?",
-            "",
-            "This thesis implements formal verification methods to answer these questions"
-        ]
-    )
+    print("✓ Slide 1: Title Slide")
 
-    # Slide 6: Section - Background
-    print("  6. Background section")
-    add_section_header(prs, "Background: Neural Network Verification")
-
-    # Slide 7: Verification Approaches
-    print("  7. Verification approaches")
-    add_content_slide(
-        prs,
-        "Verification Approaches",
-        [
-            "1. Incomplete Methods (Sound but not Complete)",
-            "   • Interval Bound Propagation",
-            "   • Abstract Interpretation (DeepPoly)",
-            "   • Result: SAFE or UNKNOWN",
-            "   • Pro: Fast, scalable",
-            "   • Con: May fail to prove safety even when safe",
-            "",
-            "2. Complete Methods (Sound and Complete)",
-            "   • SMT Solvers (Marabou)",
-            "   • Mixed Integer Programming",
-            "   • Result: SAFE or UNSAFE (with counterexample)",
-            "   • Pro: Definitive answer",
-            "   • Con: Slow, limited scalability"
-        ]
-    )
-
-    # Slide 8: The Empirical-Certified Gap
-    print("  8. Empirical-certified gap")
-    add_content_slide(
-        prs,
-        "The Empirical-Certified Gap",
-        [
-            "Key Research Problem:",
-            "",
-            "Empirical Robustness >> Certified Robustness",
-            "",
-            "• Empirical: Test with adversarial attacks (PGD, FGSM)",
-            "  → Often shows high robustness (e.g., 97%)",
-            "",
-            "• Certified: Formal verification with incomplete methods",
-            "  → Often fails to prove robustness (e.g., 0%)",
-            "",
-            "• Gap: Difference between empirical and certified",
-            "  → Can be 90+ percentage points!",
-            "",
-            "This thesis quantifies and analyzes this gap across benchmarks"
-        ]
-    )
-
-    # Slide 9: Section - Problem Statement
-    print("  9. Problem statement section")
-    add_section_header(prs, "Problem Statement")
-
-    # Slide 10: Research Questions
-    print(" 10. Research questions")
-    add_content_slide(
-        prs,
-        "Research Questions",
-        [
-            "RQ1: How effective are incomplete verification methods?",
-            "   • Can they prove safety on real networks?",
-            "   • What is the verification success rate?",
-            "",
-            "RQ2: What is the empirical-certified gap in practice?",
-            "   • How large is the gap across different datasets?",
-            "   • Does it vary with perturbation size?",
-            "",
-            "RQ3: How does network architecture affect verifiability?",
-            "   • Does network size impact verification success?",
-            "   • Can we design more verifiable networks?",
-            "",
-            "RQ4: Is a hybrid verification strategy effective?",
-            "   • Can we combine fast and precise methods?",
-            "   • What is the optimal verification pipeline?"
-        ]
-    )
-
-    # Slide 11: Section - Methodology
-    print(" 11. Methodology section")
-    add_section_header(prs, "Methodology & Implementation")
-
-    # Slide 12: System Architecture
-    print(" 12. System architecture")
-    add_content_slide(
-        prs,
-        "Verification Pipeline Architecture",
-        [
-            "4-Module System:",
-            "",
-            "1. Training & Export Module",
-            "   • Standard and adversarial training (PGD)",
-            "   • ONNX export for verification tools",
-            "",
-            "2. Specification Module",
-            "   • VNN-LIB property generation",
-            "   • Local robustness, monotonicity, output bounds",
-            "",
-            "3. Verification Engine (Core Contribution)",
-            "   • Interval Bound Propagation",
-            "   • DeepPoly Abstract Interpretation",
-            "   • Hybrid strategy with automatic fallback",
-            "",
-            "4. Analysis & Visualization Module",
-            "   • Metrics computation, LaTeX tables, plots"
-        ]
-    )
-
-    # Slide 13: Hybrid Verification Strategy
-    print(" 13. Hybrid strategy")
-    add_content_slide(
-        prs,
-        "Hybrid Verification Strategy",
-        [
-            "Multi-Level Approach (Fast → Precise → Complete):",
-            "",
-            "Step 1: Interval Propagation (0.01s)",
-            "   ✓ If SAFE → Return proven safe",
-            "   ? If UNKNOWN → Continue to Step 2",
-            "",
-            "Step 2: DeepPoly (0.05s)",
-            "   ✓ If SAFE → Return proven safe",
-            "   ? If UNKNOWN → Continue to Step 3",
-            "",
-            "Step 3: SMT Solver [Optional] (10-60s)",
-            "   ✓ If SAFE → Return proven safe",
-            "   ✗ If UNSAFE → Return counterexample",
-            "",
-            "Benefits:",
-            "• 99% of verifiable cases caught in Step 1 (fast)",
-            "• Tighter bounds in Step 2 when needed",
-            "• Complete verification available when critical"
-        ]
-    )
-
-    # Slide 14: Section - Experimental Setup
-    print(" 14. Experimental setup section")
-    add_section_header(prs, "Experimental Setup")
-
-    # Slide 15: Datasets
-    print(" 15. Datasets")
-    add_table_slide(
-        prs,
-        "Benchmark Datasets",
-        ["Dataset", "Type", "Classes", "Architecture", "Purpose"],
-        [
-            ["MNIST", "Digits", "10", "Small MLP (448 ReLUs)", "Baseline verification"],
-            ["GTSRB", "Traffic Signs", "43", "Medium CNN (12K ReLUs)", "Real-world complexity"],
-            ["ACAS Xu", "Collision Avoidance", "5", "Deep MLP (300 ReLUs)", "Safety-critical benchmark"]
-        ]
-    )
-
-    # Slide 16: Verification Properties
-    print(" 16. Verification properties")
-    add_content_slide(
-        prs,
-        "Verification Properties Tested",
-        [
-            "1. Local Robustness (Primary Focus)",
-            "   • Property: ∀x' ∈ B(x,ε): argmax(f(x')) = argmax(f(x))",
-            "   • L∞ norm: Maximum per-pixel perturbation",
-            "   • Epsilon values: [0.001, 0.003, 0.005, 0.01, 0.02, 0.03]",
-            "",
-            "2. ACAS Xu Safety Properties",
-            "   • Property 1: Distant intruder → COC minimal",
-            "   • Property 2: COC not maximal when safe",
-            "   • Property 3-4: Close separation → Not COC",
-            "",
-            "3. Metrics Collected",
-            "   • Verified Accuracy: % of samples proven safe",
-            "   • Violation Rate: % of samples proven unsafe",
-            "   • Mean Verification Time",
-            "   • Empirical-Certified Gap"
-        ]
-    )
-
-    # Slide 17: Section - Results
-    print(" 17. Results section")
-    add_section_header(prs, "Results & Analysis")
-
-    # Slide 18: MNIST Results Table
-    print(" 18. MNIST results")
-    add_table_slide(
-        prs,
-        "MNIST Results: Small MLP (448 ReLUs)",
-        ["Epsilon (ε)", "Clean Acc", "Empirical", "Verified", "Gap"],
-        [
-            ["0.001", "98.2%", "98.1%", "74.0%", "24.1%"],
-            ["0.003", "98.2%", "97.9%", "0.0%", "97.9%"],
-            ["0.005", "98.2%", "97.7%", "0.0%", "97.7%"],
-            ["0.01", "98.2%", "-", "0.0%", "-"]
-        ]
-    )
-
-    # Slide 19: MNIST Analysis
-    print(" 19. MNIST analysis")
-    add_content_slide(
-        prs,
-        "MNIST: Key Findings",
-        [
-            "✅ Strong Performance at Small Perturbations:",
-            "   • 74% verified safe at ε=0.001",
-            "   • Both Interval and DeepPoly succeed",
-            "   • Verification time: < 0.01s per sample",
-            "",
-            "⚠️ Verification Breakdown at Larger ε:",
-            "   • 0% verified at ε ≥ 0.003",
-            "   • Bounds become too loose",
-            "   • Expected behavior for incomplete methods",
-            "",
-            "📊 Massive Empirical-Certified Gap:",
-            "   • 97.7 percentage point gap at ε=0.005",
-            "   • Model is empirically robust but can't be proven",
-            "   • Validates key thesis hypothesis"
-        ]
-    )
-
-    # Slide 20: GTSRB Results
-    print(" 20. GTSRB results")
-    add_table_slide(
-        prs,
-        "GTSRB Results: Medium CNN (12,672 ReLUs)",
-        ["Epsilon (ε)", "Clean Acc", "Empirical", "Verified", "Status"],
-        [
-            ["0.001", "87.4%", "84.0%", "0.0%", "Too large"],
-            ["0.003", "87.4%", "74.9%", "0.0%", "Too large"],
-            ["0.005", "87.4%", "64.3%", "0.0%", "Too large"]
-        ]
-    )
-
-    # Slide 21: GTSRB Analysis
-    print(" 21. GTSRB analysis")
-    add_content_slide(
-        prs,
-        "GTSRB: Key Findings",
-        [
-            "❌ Zero Verification Success:",
-            "   • 12,672 ReLU neurons too many for incomplete methods",
-            "   • Bounds become loose through deep propagation",
-            "   • Classified as 'Very Hard' verification difficulty",
-            "",
-            "📉 Lower Empirical Robustness:",
-            "   • 84% robust at ε=0.001 (vs 98% for MNIST)",
-            "   • More complex 43-class classification task",
-            "   • RGB images more challenging than grayscale",
-            "",
-            "⚡ Fast Verification Time:",
-            "   • Despite failure, runs in ~0.002s per sample",
-            "   • Demonstrates scalability of incomplete methods",
-            "   • Would timeout with complete methods"
-        ]
-    )
-
-    # Slide 22: ACAS Xu Results
-    print(" 22. ACAS Xu results")
-    add_table_slide(
-        prs,
-        "ACAS Xu Results: All Properties (300 ReLUs)",
-        ["Property", "Description", "ε=0.001", "ε=0.01"],
-        [
-            ["Property 1", "Distant intruder → COC min", "100%", "100%"],
-            ["Property 2", "COC not maximal", "100%", "100%"],
-            ["Property 3", "Close sep → Not COC", "100%", "100%"],
-            ["Property 4", "Close sep → Not COC", "100%", "100%"]
-        ]
-    )
-
-    # Slide 23: ACAS Xu Analysis
-    print(" 23. ACAS Xu analysis")
-    add_content_slide(
-        prs,
-        "ACAS Xu: Key Findings",
-        [
-            "✅ Perfect Verification Success:",
-            "   • 100% verified across all 4 properties",
-            "   • Successful at both ε=0.001 and ε=0.01",
-            "   • Demonstrates verification IS tractable",
-            "",
-            "🎯 Architecture Matters:",
-            "   • Only 300 ReLU neurons (vs 12,672 for GTSRB)",
-            "   • Shallow network (6 layers)",
-            "   • Specifically designed for verification",
-            "",
-            "⚡ Ultra-Fast Verification:",
-            "   • ~5,000 samples per second",
-            "   • Suitable for real-time safety checking",
-            "",
-            "🔬 Safety-Critical Success:",
-            "   • Aviation collision avoidance system",
-            "   • Formal guarantees provided",
-            "   • Ready for certification"
-        ]
-    )
-
-    # Slide 24: Scalability Analysis
-    print(" 24. Scalability")
-    add_table_slide(
-        prs,
-        "Verification Scalability Analysis",
-        ["Architecture", "ReLU Neurons", "Verified @ ε=0.001", "Difficulty", "Time/Sample"],
-        [
-            ["ACAS Xu MLP", "300", "100%", "Easy", "0.001s"],
-            ["MNIST Small MLP", "448", "74%", "Medium", "0.005s"],
-            ["GTSRB Medium CNN", "12,672", "0%", "Very Hard", "0.002s"]
-        ]
-    )
-
-    # Slide 25: Key Insight
-    print(" 25. Key insight")
-    add_content_slide(
-        prs,
-        "Key Insight: The Verification Curve",
-        [
-            "Verification Success vs Network Size:",
-            "",
-            "   100% ●───────╮",
-            "             ",
-            "    74%      ╰──●────╮",
-            "                      ",
-            "     0%              ╰────────●",
-            "        |      |           |",
-            "       300   448       12,672 ReLUs",
-            "",
-            "Observation:",
-            "• Steep drop-off around 500-1000 neurons",
-            "• Incomplete methods work well < 500 ReLUs",
-            "• Design implication: Keep networks small for verification",
-            "",
-            "Trade-off:",
-            "• Accuracy vs Verifiability",
-            "• Performance vs Provability"
-        ]
-    )
-
-    # Slide 26: Section - Contributions
-    print(" 26. Contributions section")
-    add_section_header(prs, "Key Contributions")
-
-    # Slide 27: Contributions
-    print(" 27. Contributions")
-    add_content_slide(
-        prs,
-        "Thesis Contributions",
-        [
-            "1. Complete Verification Framework Implementation",
-            "   • Working pipeline from training to verification",
-            "   • Multiple methods (Interval, DeepPoly, Hybrid)",
-            "   • Three diverse benchmarks (MNIST, GTSRB, ACAS Xu)",
-            "",
-            "2. Empirical Validation of Key Hypotheses",
-            "   • Empirical-certified gap: 97.7% demonstrated",
-            "   • Architecture-verifiability relationship quantified",
-            "   • Hybrid strategy effectiveness proven",
-            "",
-            "3. Practical Insights for Safety-Critical AI",
-            "   • Design guidelines for verifiable networks (< 500 ReLUs)",
-            "   • When incomplete methods suffice vs need complete",
-            "   • Real-world performance benchmarks",
-            "",
-            "4. Open-Source Implementation",
-            "   • Reproducible experiments",
-            "   • Extensible codebase for future research"
-        ]
-    )
-
-    # Slide 28: Validation
-    print(" 28. Validation")
-    add_table_slide(
-        prs,
-        "Thesis Requirements Validation",
-        ["Requirement", "Target", "Achieved", "Status"],
-        [
-            ["Multiple verification methods", "≥2", "3 methods", "✅ Exceeded"],
-            ["Datasets tested", "≥2", "3 datasets", "✅ Exceeded"],
-            ["MNIST verified @ ε=0.001", ">50%", "74%", "✅ Exceeded"],
-            ["ACAS Xu verification", ">90%", "100%", "✅ Exceeded"],
-            ["Empirical-certified gap", "Demonstrated", "97.7%", "✅ Success"],
-            ["Hybrid strategy", "Implemented", "Working", "✅ Success"]
-        ]
-    )
-
-    # Slide 29: Section - Limitations
-    print(" 29. Limitations section")
-    add_section_header(prs, "Limitations & Future Work")
-
-    # Slide 30: Limitations
-    print(" 30. Limitations")
-    add_content_slide(
-        prs,
-        "Limitations",
-        [
-            "1. Incomplete Methods Precision",
-            "   • High false negative rate (say unknown when actually safe)",
-            "   • Bounds become loose for networks > 1000 neurons",
-            "   • Cannot prove safety for many robust models",
-            "",
-            "2. Complete Methods Not Fully Integrated",
-            "   • Marabou SMT solver: ONNX compatibility issues",
-            "   • Dynamic reshape operations not supported",
-            "   • Successfully works on ACAS Xu (tabular data)",
-            "",
-            "3. Scalability Challenges",
-            "   • Large CNNs (>10K neurons) intractable",
-            "   • Real-world models often too large",
-            "   • Verification time grows exponentially",
-            "",
-            "4. Limited Property Coverage",
-            "   • Focus on local robustness (L∞)",
-            "   • Other properties (monotonicity, fairness) less explored"
-        ]
-    )
-
-    # Slide 31: Future Work
-    print(" 31. Future work")
-    add_content_slide(
-        prs,
-        "Future Work",
-        [
-            "1. Tighter Bound Propagation",
-            "   • Implement CROWN (linear bound propagation)",
-            "   • Integrate α,β-CROWN (state-of-the-art)",
-            "   • GPU acceleration for faster verification",
-            "",
-            "2. Verification-Aware Training",
-            "   • Train networks to be more verifiable",
-            "   • Certified adversarial training",
-            "   • Architecture search for verifiability",
-            "",
-            "3. Extended Property Testing",
-            "   • L1, L2 norms beyond L∞",
-            "   • Fairness and bias verification",
-            "   • Multi-property verification",
-            "",
-            "4. Real-World Deployment",
-            "   • Integration with ML pipelines",
-            "   • Runtime verification systems",
-            "   • Certification for safety standards"
-        ]
-    )
-
-    # Slide 32: Section - Conclusion
-    print(" 32. Conclusion section")
-    add_section_header(prs, "Conclusion")
-
-    # Slide 33: Conclusion
-    print(" 33. Conclusion")
-    add_content_slide(
-        prs,
-        "Conclusion",
-        [
-            "Summary of Findings:",
-            "",
-            "✅ Verification IS feasible for appropriately-sized networks",
-            "   • 100% success on ACAS Xu (300 neurons)",
-            "   • 74% success on MNIST (448 neurons)",
-            "",
-            "⚠️ But significant challenges remain for large networks",
-            "   • 0% success on GTSRB (12,672 neurons)",
-            "   • Fundamental precision-scalability trade-off",
-            "",
-            "📊 Empirical-certified gap is real and substantial",
-            "   • 97.7 percentage point gap demonstrated",
-            "   • Incomplete methods conservative by design",
-            "",
-            "🎯 Hybrid strategy provides practical balance",
-            "   • Fast incomplete methods for most cases",
-            "   • Complete methods available when needed",
-            "",
-            "Impact: Provides roadmap for deploying verified AI in safety-critical systems"
-        ]
-    )
-
-    # Slide 34: Final Slide
-    print(" 34. Thank you slide")
+def add_section_divider(slide_num, content):
+    """Section divider slides"""
     slide = prs.slides.add_slide(prs.slide_layouts[6])
 
-    # Add centered text
-    left = Inches(1)
-    top = Inches(2.5)
-    width = Inches(8)
-    height = Inches(2)
-    textbox = slide.shapes.add_textbox(left, top, width, height)
-    text_frame = textbox.text_frame
+    # Background
+    background = slide.background
+    fill = background.fill
+    fill.solid()
+    fill.fore_color.rgb = COLORS['primary']
 
-    p = text_frame.paragraphs[0]
-    p.text = "Thank You"
-    p.font.size = Pt(54)
+    # Large section number
+    num_box = slide.shapes.add_textbox(
+        Inches(1.0), Inches(2.5), Inches(4.0), Inches(2.0)
+    )
+    num_frame = num_box.text_frame
+    p = num_frame.paragraphs[0]
+    p.text = content['section_number']
+    p.font.size = Pt(120)
     p.font.bold = True
-    p.font.color.rgb = DARK_BLUE
+    p.font.color.rgb = RGBColor(255, 255, 255)
     p.alignment = PP_ALIGN.CENTER
 
-    p = text_frame.add_paragraph()
-    p.text = "\nQuestions?"
-    p.font.size = Pt(36)
-    p.font.color.rgb = LIGHT_BLUE
+    # Section title
+    title_box = slide.shapes.add_textbox(
+        Inches(5.5), Inches(3.0), Inches(7.0), Inches(1.5)
+    )
+    title_frame = title_box.text_frame
+    p = title_frame.paragraphs[0]
+    p.text = content['section_title']
+    p.font.size = Pt(40)
+    p.font.bold = True
+    p.font.color.rgb = RGBColor(255, 255, 255)
+    p.alignment = PP_ALIGN.LEFT
+
+    print(f"✓ Slide {slide_num}: {content['section_title']}")
+
+def add_content_slide(slide_num, title, content_items, citations=None):
+    """Generic content slide with bullets"""
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+
+    # White background
+    background = slide.background
+    fill = background.fill
+    fill.solid()
+    fill.fore_color.rgb = RGBColor(255, 255, 255)
+
+    # Title
+    title_box = slide.shapes.add_textbox(
+        Inches(0.5), Inches(0.3), Inches(12.0), Inches(0.8)
+    )
+    title_frame = title_box.text_frame
+    p = title_frame.paragraphs[0]
+    p.text = title
+    p.font.size = Pt(32)
+    p.font.bold = True
+    p.font.color.rgb = COLORS['primary']
+
+    # Content
+    content_box = slide.shapes.add_textbox(
+        Inches(0.8), Inches(1.3), Inches(11.5), Inches(4.8)
+    )
+    content_frame = content_box.text_frame
+    content_frame.word_wrap = True
+
+    for i, item in enumerate(content_items):
+        if i > 0:
+            content_frame.add_paragraph()
+        p = content_frame.paragraphs[i]
+        p.text = item
+        p.font.size = Pt(20)
+        p.font.color.rgb = COLORS['text_primary']
+        p.level = 0
+        p.space_before = Pt(10)
+
+    # Citations footer
+    if citations:
+        cit_box = slide.shapes.add_textbox(
+            Inches(0.5), Inches(6.5), Inches(12.0), Inches(0.8)
+        )
+        cit_frame = cit_box.text_frame
+        cit_frame.word_wrap = True
+        for i, cit in enumerate(citations[:3]):  # Max 3 citations
+            if i > 0:
+                cit_frame.add_paragraph()
+            p = cit_frame.paragraphs[i]
+            p.text = cit
+            p.font.size = Pt(10)
+            p.font.color.rgb = COLORS['text_secondary']
+
+    # Slide number
+    slide_num_box = slide.shapes.add_textbox(
+        Inches(12.0), Inches(7.0), Inches(1.0), Inches(0.3)
+    )
+    p = slide_num_box.text_frame.paragraphs[0]
+    p.text = str(slide_num)
+    p.font.size = Pt(12)
+    p.font.color.rgb = COLORS['text_secondary']
+    p.alignment = PP_ALIGN.RIGHT
+
+    print(f"✓ Slide {slide_num}: {title}")
+
+def generate_reality_gap_chart():
+    """Generate Reality Gap bar chart (Slide 17)"""
+    fig, ax = plt.subplots(figsize=(10, 6))
+
+    labels = ['Standard Test\nAccuracy', 'Verified\nRobustness', 'Reality Gap']
+    values = [100, 80, 20]
+    colors = ['#10B981', '#3B82F6', '#EF4444']
+
+    bars = ax.bar(labels, values, color=colors, edgecolor='black', linewidth=2)
+
+    # Add value labels
+    for bar, val in zip(bars, values):
+        height = bar.get_height()
+        ax.text(bar.get_x() + bar.get_width()/2., height + 2,
+                f'{val}%', ha='center', va='bottom', fontsize=18, fontweight='bold')
+
+    ax.set_ylabel('Percentage (%)', fontsize=16, fontweight='bold')
+    ax.set_title('Accuracy vs. Verified Robustness (MNIST, ε=0.1)',
+                 fontsize=18, fontweight='bold', pad=20)
+    ax.set_ylim(0, 110)
+    ax.grid(axis='y', alpha=0.3, linestyle='--')
+    ax.set_axisbelow(True)
+
+    # Highlight the gap
+    ax.axhspan(80, 100, alpha=0.2, color='red', label='Reality Gap')
+
+    plt.tight_layout()
+    plt.savefig('reality_gap_chart.png', dpi=300, bbox_inches='tight', facecolor='white')
+    plt.close()
+    print("✓ Generated: reality_gap_chart.png")
+
+def generate_verification_summary_chart():
+    """Generate verification results summary (Slide 20)"""
+    fig, ax = plt.subplots(figsize=(8, 6))
+
+    labels = ['Safe\n(UNSAT)', 'Unsafe\n(SAT)', 'Unknown']
+    values = [8, 2, 0]
+    colors = ['#10B981', '#EF4444', '#95a5a6']
+
+    bars = ax.bar(labels, values, color=colors, edgecolor='black', linewidth=2)
+
+    for bar, val in zip(bars, values):
+        height = bar.get_height()
+        ax.text(bar.get_x() + bar.get_width()/2., height + 0.2,
+                str(val), ha='center', va='bottom', fontsize=20, fontweight='bold')
+
+    ax.set_ylabel('Number of Samples', fontsize=16, fontweight='bold')
+    ax.set_title('MNIST Verification Results (N=10, ε=0.1)',
+                 fontsize=18, fontweight='bold', pad=20)
+    ax.set_ylim(0, 10)
+    ax.grid(axis='y', alpha=0.3)
+
+    plt.tight_layout()
+    plt.savefig('verification_summary.png', dpi=300, bbox_inches='tight', facecolor='white')
+    plt.close()
+    print("✓ Generated: verification_summary.png")
+
+def generate_pipeline_diagram():
+    """Generate End-to-End Pipeline diagram (Slide 12)"""
+    fig, ax = plt.subplots(figsize=(12, 3))
+    ax.axis('off')
+
+    stages = ['1. Train\nPyTorch', '2. Export\nONNX', '3. Define\nProperty',
+              '4. Verify\nMarabou', '5. Analyze\nResults']
+    colors_hex = ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6']
+
+    for i, (stage, color) in enumerate(zip(stages, colors_hex)):
+        x = i * 2.2 + 0.5
+        # Box
+        rect = plt.Rectangle((x, 0.3), 1.8, 1.4,
+                            facecolor=color, edgecolor='black', linewidth=2)
+        ax.add_patch(rect)
+        # Text
+        ax.text(x + 0.9, 1.0, stage, ha='center', va='center',
+                fontsize=14, fontweight='bold', color='white',
+                bbox=dict(boxstyle='round,pad=0.3', facecolor=color, alpha=0))
+        # Arrow
+        if i < len(stages) - 1:
+            ax.arrow(x + 1.9, 1.0, 0.2, 0, head_width=0.3, head_length=0.1,
+                    fc='black', ec='black', linewidth=2)
+
+    ax.set_xlim(0, 11)
+    ax.set_ylim(0, 2)
+
+    plt.tight_layout()
+    plt.savefig('pipeline_diagram.png', dpi=300, bbox_inches='tight', facecolor='white')
+    plt.close()
+    print("✓ Generated: pipeline_diagram.png")
+
+# Generate all charts
+print("\n" + "="*60)
+print("Generating Charts and Diagrams...")
+print("="*60)
+generate_reality_gap_chart()
+generate_verification_summary_chart()
+generate_pipeline_diagram()
+
+# Generate presentation slides
+print("\n" + "="*60)
+print("Creating Presentation Slides...")
+print("="*60)
+
+slides_content = spec['slide_by_slide_content']
+
+# Slide 1: Title
+add_title_slide(slides_content[0]['content'])
+
+# Slide 2: Section divider - Introduction
+add_section_divider(2, slides_content[1]['content'])
+
+# Slide 3: AI in Safety-Critical Systems
+add_content_slide(
+    3,
+    slides_content[2]['title'],
+    slides_content[2]['content']['bullet_points'] +
+    ["\n" + slides_content[2]['content']['callout_box']['text']],
+    slides_content[2]['content'].get('citations', [])
+)
+
+# Slide 4: Statement of the Problem
+problem_items = (
+    [slides_content[3]['content']['main_statement']] +
+    slides_content[3]['content']['key_problems']
+)
+add_content_slide(
+    4,
+    slides_content[3]['title'],
+    problem_items,
+    slides_content[3]['content']['citations'][:4]  # First 4 citations
+)
+
+# Slide 5: Research Questions
+rq_items = [
+    f"{q['number']}: {q['text']}"
+    for q in slides_content[4]['content']['questions']
+]
+add_content_slide(5, slides_content[4]['title'], rq_items)
+
+# Slide 6: Aim and Objectives
+obj_items = (
+    ["AIM: " + slides_content[5]['content']['aim']['text']] +
+    slides_content[5]['content']['objectives']
+)
+add_content_slide(6, slides_content[5]['title'], obj_items)
+
+# Slide 7: Section divider - Literature Review
+add_section_divider(7, slides_content[6]['content'])
+
+# Slide 8: Formal Verification Landscape
+lr_items = [
+    "Two main approaches to neural network verification:",
+    "",
+    "COMPLETE METHODS (SMT Solvers):",
+    "  ✅ Mathematically rigorous proofs [Katz et al., 2019]",
+    "  ✅ Concrete counter-examples when violated",
+    "  ❌ Exponential complexity (NP-complete)",
+    "",
+    "INCOMPLETE METHODS (Abstract Interpretation):",
+    "  ✅ Fast (polynomial time) [Singh et al., 2018]",
+    "  ✅ Scalable to larger networks",
+    "  ❌ May return 'Unknown' (conservative)",
+]
+add_content_slide(8, slides_content[7]['title'], lr_items,
+                 slides_content[7]['content']['bottom_citations'])
+
+# Slide 9: Literature Review Summary
+lr_summary_items = [
+    "📚 21 peer-reviewed sources (2018-2025) analyzed",
+    "",
+    "Key Themes:",
+    "1. Evolution: Traditional software → ML systems (stochastic, black-box)",
+    "2. Techniques: Complete (SMT) vs Incomplete (Abstract Interpretation)",
+    "3. Applications: Image Classification → Object Detection → Reinforcement Learning",
+    "4. Tools: Marabou (SMT), ERAN (Abstract), α,β-CROWN (SOTA)",
+    "5. Limitations: Reality Gap, Implementation Gap, Scalability Barrier",
+    "",
+    "💡 Consensus: Formal methods necessary but insufficient without addressing gaps"
+]
+add_content_slide(9, slides_content[8]['title'], lr_summary_items,
+                 slides_content[8]['content']['citations'][:4])
+
+# Slide 10: Research Gaps
+gaps_items = [
+    "Despite extensive literature, three critical gaps remain:",
+    "",
+    "⚠️ GAP 1: The Reality Gap",
+    "  Formal proofs on abstract models ≠ safety in deployed code",
+    "",
+    "⚠️ GAP 2: The Implementation Gap",
+    "  Verification ignores bugs in DL frameworks (PyTorch, TensorFlow)",
+    "",
+    "⚠️ GAP 3: Lack of Comparative Evaluation",
+    "  Missing: end-to-end pipelines with quantified Violation Rates",
+    "",
+    "💡 THIS THESIS: PyTorch → ONNX → Marabou pipeline",
+    "   Quantified 20% Reality Gap across MNIST, GTSRB, ACAS Xu"
+]
+add_content_slide(10, slides_content[9]['title'], gaps_items,
+                 slides_content[9]['content']['citations'])
+
+# Slide 11: Section divider - Methodology
+add_section_divider(11, slides_content[10]['content'])
+
+# Slide 12: End-to-End Pipeline (with diagram)
+slide = prs.slides.add_slide(prs.slide_layouts[6])
+background = slide.background
+fill = background.fill
+fill.solid()
+fill.fore_color.rgb = RGBColor(255, 255, 255)
+
+title_box = slide.shapes.add_textbox(Inches(0.5), Inches(0.3), Inches(12.0), Inches(0.8))
+p = title_box.text_frame.paragraphs[0]
+p.text = slides_content[11]['title']
+p.font.size = Pt(32)
+p.font.bold = True
+p.font.color.rgb = COLORS['primary']
+
+# Add pipeline diagram
+if os.path.exists('pipeline_diagram.png'):
+    slide.shapes.add_picture('pipeline_diagram.png',
+                            Inches(1.0), Inches(2.5),
+                            width=Inches(11.0))
+
+print("✓ Slide 12: End-to-End Verification Pipeline")
+
+# Slide 13: Datasets and Models
+datasets_items = [
+    "Dataset: MNIST",
+    "  Purpose: Baseline (digit classification)",
+    "  Input: 28×28 grayscale | 10 classes",
+    "  Model: 784→256→128→64→10 (448 ReLUs)",
+    "",
+    "Dataset: GTSRB",
+    "  Purpose: Safety-critical (traffic signs)",
+    "  Input: 32×32 RGB | 43 classes",
+    "  Model: 3072→512→256→128→43 (896 ReLUs)",
+    "",
+    "Dataset: ACAS Xu",
+    "  Purpose: Aviation collision avoidance",
+    "  Input: 5 sensor inputs | 5 outputs",
+    "  Model: 5→50×6→5 (300 ReLUs)"
+]
+add_content_slide(13, slides_content[12]['title'], datasets_items)
+
+# Slide 14: Verification Specification
+spec_items = [
+    "Local Robustness under L∞ Norm:",
+    "",
+    "  ∀x' ∈ Bε(x): f(x') = f(x)",
+    "",
+    "If we perturb the input by at most ε, classification must not change.",
+    "",
+    "Parameters:",
+    "  • MNIST: ε = 0.1 (10% pixel intensity)",
+    "  • GTSRB: ε = 0.02 (2% pixel intensity)",
+    "  • Solver: Marabou SMT Solver",
+    "  • Timeout: 300 seconds per sample"
+]
+add_content_slide(14, slides_content[13]['title'], spec_items)
+
+# Slide 15: Section divider - Results
+add_section_divider(15, slides_content[14]['content'])
+
+# Slide 16: MNIST Results
+results_items = [
+    "Key Metrics (N=10 samples):",
+    "",
+    "  Standard Accuracy:      100.00% (10/10) ✅",
+    "  Verified Robustness:     80.00% (8/10) 🔒",
+    "  Violation Rate:          20.00% (2/10) 🔴",
+    "  Robustness Drop:        −20.00% ⚠️",
+    "",
+    "Findings:",
+    "  • 8 samples: SAFE (UNSAT) - Verified robust",
+    "  • 2 samples: UNSAFE (SAT) - Counter-examples found",
+    "  • Verification time: < 0.01s per sample",
+    "",
+    "💡 Reality Gap = 20 percentage points"
+]
+add_content_slide(16, slides_content[15]['title'], results_items)
+
+# Slide 17: Quantifying Reality Gap (with chart)
+slide = prs.slides.add_slide(prs.slide_layouts[6])
+background = slide.background
+fill = background.fill
+fill.solid()
+fill.fore_color.rgb = RGBColor(255, 255, 255)
+
+title_box = slide.shapes.add_textbox(Inches(0.5), Inches(0.3), Inches(12.0), Inches(0.8))
+p = title_box.text_frame.paragraphs[0]
+p.text = slides_content[16]['title']
+p.font.size = Pt(32)
+p.font.bold = True
+p.font.color.rgb = COLORS['primary']
+
+if os.path.exists('reality_gap_chart.png'):
+    slide.shapes.add_picture('reality_gap_chart.png',
+                            Inches(1.5), Inches(1.5),
+                            width=Inches(10.0))
+
+# Key finding text
+finding_box = slide.shapes.add_textbox(Inches(2.0), Inches(6.2), Inches(9.0), Inches(0.8))
+p = finding_box.text_frame.paragraphs[0]
+p.text = "📊 Reality Gap = 20 percentage points | 1 in 5 inputs has hidden vulnerabilities"
+p.font.size = Pt(20)
+p.font.bold = True
+p.font.color.rgb = COLORS['accent']
+p.alignment = PP_ALIGN.CENTER
+
+print("✓ Slide 17: Quantifying the Reality Gap")
+
+# Slide 18: Counter-Example Analysis
+counterex_items = [
+    "Marabou provided concrete adversarial examples for violated samples:",
+    "",
+    "🔍 OBSERVATION 1: Perturbations concentrated along vertical strokes",
+    "  • Strategic placement - not random noise",
+    "",
+    "✅ OBSERVATION 2: Semantic meaning preserved",
+    "  • Digit still looks like a '4' or '1' to humans",
+    "",
+    "❌ OBSERVATION 3: Brittle pixel-level features",
+    "  • Model relies on local patterns, not global structure",
+    "",
+    "💡 Concrete counter-examples prove failures are deterministic, not random"
+]
+add_content_slide(18, slides_content[17]['title'], counterex_items)
+
+# Slide 19: GTSRB Scalability
+gtsrb_items = [
+    "Verification on traffic sign dataset revealed computational limits:",
+    "",
+    "DATASET SCALE:",
+    "  • Input: 32×32 RGB images (3,072 dimensions)",
+    "  • Model: 512→256→128 ReLUs (896 total)",
+    "  • Classes: 43 traffic signs",
+    "",
+    "RESULTS:",
+    "  • GT-101 (Speed Limit 50): SAFE - 1,420s ✅",
+    "  • GT-102 (Stop Sign): UNSAFE - 3,890s 🔴",
+    "  • GT-103 (Yield): TIMEOUT - 10,800s ❓",
+    "",
+    "⚠️ SCALABILITY BARRIER: 3072 inputs + 896 ReLUs = exponential blowup"
+]
+add_content_slide(19, slides_content[18]['title'], gtsrb_items)
+
+# Slide 20: Key Findings Summary
+findings_items = [
+    "FINDING 1: Reality Gap Exists and is Measurable",
+    "  → 20% robustness drop demonstrates high test accuracy ≠ safety",
+    "",
+    "FINDING 2: Failures are Deterministic, Not Random",
+    "  → SMT solver provided concrete counter-examples proving structural vulnerabilities",
+    "",
+    "FINDING 3: Verification is Feasible for Small Networks",
+    "  → < 0.01s per sample on MNIST (448 ReLUs) enables real-time safety checks",
+    "",
+    "FINDING 4: Scalability Remains a Challenge",
+    "  → GTSRB (896 ReLUs, 3072 inputs) faced timeouts requiring approximate methods"
+]
+add_content_slide(20, slides_content[19]['title'], findings_items)
+
+# Slide 21: Section divider - Conclusion
+add_section_divider(21, slides_content[20]['content'])
+
+# Slide 22: Conclusions
+conclusions_items = [
+    "CONCLUSION 1: Standard Testing is Insufficient",
+    "  • Test-set accuracy is necessary but NOT sufficient for safety deployment",
+    "",
+    "CONCLUSION 2: Formal Verification is Mandatory",
+    "  • 20% violation rate proves formal methods aren't optional",
+    "  • Only way to find hidden vulnerabilities before deployment",
+    "",
+    "CONCLUSION 3: Pipeline is Deployment-Ready",
+    "  • ONNX standardization makes verification accessible",
+    "  • ML engineers can verify without deep SMT knowledge"
+]
+add_content_slide(22, slides_content[21]['title'], conclusions_items)
+
+# Slide 23: Contributions
+contrib_items = [
+    "KEY CONTRIBUTIONS TO KNOWLEDGE:",
+    "",
+    "📏 QUANTIFIED: Robustness Drop (20% baseline for future research)",
+    "  • First empirical measurement of Reality Gap on MNIST/GTSRB",
+    "",
+    "🔧 DEVELOPED: Replicable PyTorch → ONNX → Marabou pipeline",
+    "  • Open-source implementation available for community",
+    "",
+    "🖼️ PROVIDED: Visual evidence of adversarial fragility",
+    "  • Counter-example figures demonstrate failure modes",
+    "",
+    "📊 DEMONSTRATED: Verification feasibility for safety-critical loops",
+    "  • Sub-second verification enables real-time deployment"
+]
+add_content_slide(23, slides_content[22]['title'], contrib_items)
+
+# Slide 24: Recommendations
+rec_items = [
+    "INDUSTRY & POLICY RECOMMENDATIONS:",
+    "  📜 Mandate Formal Safety Certificates for high-risk AI",
+    "     (automotive, healthcare, aviation)",
+    "  🚫 Zero-tolerance violation rate for life-safety actuators",
+    "     (e.g., emergency braking systems)",
+    "  🔧 Standardize on ONNX for third-party verification audits",
+    "",
+    "FUTURE RESEARCH DIRECTIONS:",
+    "  🔍 Develop approximate methods for deep networks",
+    "     (ResNet-50, Transformers - beyond 896 ReLUs)",
+    "  🎓 Integrate verification into training loop",
+    "     (verified-by-design models)",
+    "  🌍 Extend beyond pixel noise to geometric transformations",
+    "     (rotation, lighting, atmospheric effects)"
+]
+add_content_slide(24, slides_content[23]['title'], rec_items)
+
+# Slide 25: Limitations and Future Work
+limitations_items = [
+    "LIMITATIONS:",
+    "",
+    "⚠️ Small 3-layer network (448 ReLUs)",
+    "  • Scalability to deep networks (ResNet, VGG) remains open question",
+    "",
+    "⚠️ Offline verification only",
+    "  • Runtime monitoring and dynamic verification not addressed",
+    "",
+    "⚠️ Limited to pixel-level perturbations (L∞ norm)",
+    "  • Real-world transformations (rotation, scaling) unexplored",
+    "",
+    "FUTURE WORK:",
+    "  → Abstract interpretation for larger networks (avoid SMT explosion)",
+    "  → Training-time verification (certify during gradient descent)",
+    "  → Geometric invariance (rotation, scaling, atmospheric effects)"
+]
+add_content_slide(25, slides_content[24]['title'], limitations_items)
+
+# Slide 26: Selected References
+slide = prs.slides.add_slide(prs.slide_layouts[6])
+background = slide.background
+fill = background.fill
+fill.solid()
+fill.fore_color.rgb = RGBColor(255, 255, 255)
+
+# Title
+title_box = slide.shapes.add_textbox(Inches(0.5), Inches(0.3), Inches(12.0), Inches(0.6))
+p = title_box.text_frame.paragraphs[0]
+p.text = slides_content[25]['title']
+p.font.size = Pt(28)
+p.font.bold = True
+p.font.color.rgb = COLORS['primary']
+
+# Note
+note_box = slide.shapes.add_textbox(Inches(0.5), Inches(1.0), Inches(12.0), Inches(0.4))
+p = note_box.text_frame.paragraphs[0]
+p.text = "Key sources cited in this presentation (Full bibliography in thesis document):"
+p.font.size = Pt(12)
+p.font.color.rgb = COLORS['text_secondary']
+p.font.italic = True
+
+# References in 2 columns
+refs = slides_content[25]['content']['references']
+left_refs = refs[:2]
+right_refs = refs[2:]
+
+# Left column
+left_box = slide.shapes.add_textbox(Inches(0.5), Inches(1.5), Inches(6.0), Inches(5.3))
+left_frame = left_box.text_frame
+left_frame.word_wrap = True
+idx = 0
+for cat_group in left_refs:
+    if idx > 0:
+        left_frame.add_paragraph()
+    p = left_frame.paragraphs[idx]
+    p.text = f"■ {cat_group['category']}"
+    p.font.size = Pt(11)
+    p.font.bold = True
+    p.font.color.rgb = COLORS['primary']
+    idx += 1
+
+    for item in cat_group['items'][:2]:  # First 2 items per category
+        left_frame.add_paragraph()
+        p = left_frame.paragraphs[idx]
+        p.text = f"  {item}"
+        p.font.size = Pt(9)
+        p.font.color.rgb = COLORS['text_primary']
+        p.level = 1
+        idx += 1
+
+# Right column
+right_box = slide.shapes.add_textbox(Inches(6.8), Inches(1.5), Inches(6.0), Inches(5.3))
+right_frame = right_box.text_frame
+right_frame.word_wrap = True
+idx = 0
+for cat_group in right_refs:
+    if idx > 0:
+        right_frame.add_paragraph()
+    p = right_frame.paragraphs[idx]
+    p.text = f"■ {cat_group['category']}"
+    p.font.size = Pt(11)
+    p.font.bold = True
+    p.font.color.rgb = COLORS['primary']
+    idx += 1
+
+    for item in cat_group['items'][:2]:  # First 2 items per category
+        right_frame.add_paragraph()
+        p = right_frame.paragraphs[idx]
+        p.text = f"  {item}"
+        p.font.size = Pt(9)
+        p.font.color.rgb = COLORS['text_primary']
+        p.level = 1
+        idx += 1
+
+print("✓ Slide 26: Selected References")
+
+# Slide 27: Thank You
+slide = prs.slides.add_slide(prs.slide_layouts[6])
+background = slide.background
+fill = background.fill
+fill.gradient()
+fill.gradient_angle = 90.0
+fill.gradient_stops[0].color.rgb = COLORS['primary']
+fill.gradient_stops[1].color.rgb = COLORS['secondary']
+
+# Thank you text
+thanks_box = slide.shapes.add_textbox(Inches(0.5), Inches(2.5), Inches(12.333), Inches(1.0))
+p = thanks_box.text_frame.paragraphs[0]
+p.text = "Thank You"
+p.font.size = Pt(60)
+p.font.bold = True
+p.font.color.rgb = RGBColor(255, 255, 255)
+p.alignment = PP_ALIGN.CENTER
+
+# Questions
+q_box = slide.shapes.add_textbox(Inches(0.5), Inches(3.6), Inches(12.333), Inches(0.6))
+p = q_box.text_frame.paragraphs[0]
+p.text = "Questions?"
+p.font.size = Pt(32)
+p.font.color.rgb = RGBColor(200, 220, 255)
+p.alignment = PP_ALIGN.CENTER
+
+# Contact info
+contact_lines = [
+    "📧 mahadi.abuhuraira@nileuniversity.edu.ng",
+    "🔗 github.com/mamt4real0015/msc-thesis",
+    "🎓 ResearchGate: Mahadi Abuhuraira Tukur",
+    "",
+    "Special thanks to Assoc. Prof. Muhammad Suleiman (Supervisor)",
+    "Department of Computer Science, Nile University of Nigeria"
+]
+
+contact_box = slide.shapes.add_textbox(Inches(2.0), Inches(5.0), Inches(9.333), Inches(2.0))
+contact_frame = contact_box.text_frame
+for i, line in enumerate(contact_lines):
+    if i > 0:
+        contact_frame.add_paragraph()
+    p = contact_frame.paragraphs[i]
+    p.text = line
+    p.font.size = Pt(14 if i < 3 else 13)
+    p.font.color.rgb = RGBColor(255, 255, 255)
     p.alignment = PP_ALIGN.CENTER
+    if i >= 4:
+        p.font.italic = True
 
-    p = text_frame.add_paragraph()
-    p.text = "\n\n[Your Email]\n[GitHub Repository]"
-    p.font.size = Pt(18)
-    p.font.color.rgb = DARK_GRAY
-    p.alignment = PP_ALIGN.CENTER
+print("✓ Slide 27: Thank You / Closing")
 
-    # Save presentation
-    output_path = project_root / "Thesis_Defense_Presentation.pptx"
-    prs.save(str(output_path))
+# Save presentation
+output_file = 'Thesis_Defense_Presentation_Mahadi_Abuhuraira.pptx'
+prs.save(output_file)
 
-    print(f"\n✅ Presentation created successfully!")
-    print(f"📁 Saved to: {output_path}")
-    print(f"📊 Total slides: {len(prs.slides)}")
-
-    return output_path
-
-
-if __name__ == "__main__":
-    create_presentation()
+print("\n" + "="*60)
+print(f"✅ Presentation generated: {output_file}")
+print("="*60)
+print(f"Total slides created: {len(prs.slides)}")
+print("Charts generated: 3")
+print("="*60)
