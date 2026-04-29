@@ -651,14 +651,22 @@ def get_device():
 def run_image_experiment(args, config: DatasetConfig):
     """Run verification experiment for MNIST or GTSRB."""
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    output_dir = f"results/thesis_{args.dataset}_{timestamp}"
+    use_adv = getattr(args, "adversarial_training", False)
+    adv_epsilon = getattr(args, "adv_epsilon", 0.05)
+    custom_hidden = getattr(args, "hidden_sizes", None)
+    hidden_sizes = custom_hidden if custom_hidden else config.hidden_sizes
+
+    tag = "adv" if use_adv else "std"
+    size_tag = f"_{'x'.join(map(str, hidden_sizes))}" if custom_hidden else ""
+    output_dir = f"results/thesis_{args.dataset}_{tag}{size_tag}_{timestamp}"
     os.makedirs(output_dir, exist_ok=True)
 
     device = get_device()
     epsilon = args.epsilon if args.epsilon is not None else config.default_epsilon
 
     print("=" * 70)
-    print(f"  Thesis Experiment: {config.name}")
+    print(f"  Thesis Experiment: {config.name} ({'PGD adversarial' if use_adv else 'standard'} training)")
+    print(f"  Architecture: {config.input_size} -> {' -> '.join(map(str, hidden_sizes))} -> {config.num_classes}")
     print(f"  Epsilon: {epsilon}  |  Samples: {args.num_samples}")
     print(f"  Device: {device}  |  Output: {output_dir}")
     print("=" * 70)
@@ -669,14 +677,14 @@ def run_image_experiment(args, config: DatasetConfig):
     else:
         train_loader, test_loader = get_gtsrb_loaders(batch_size=64)
 
-    model = SafetyCriticalNN(config.input_size, config.hidden_sizes,
+    model = SafetyCriticalNN(config.input_size, hidden_sizes,
                              config.num_classes).to(device)
     relu_count = model.get_relu_count()
     param_count = count_parameters(model)
 
     print(f"\n[1/5] Model: SafetyCriticalNN")
     print(f"  Architecture: {config.input_size} -> "
-          f"{' -> '.join(map(str, config.hidden_sizes))} -> {config.num_classes}")
+          f"{' -> '.join(map(str, hidden_sizes))} -> {config.num_classes}")
     print(f"  Parameters: {param_count:,}  |  ReLU neurons: {relu_count}")
 
     # 2. Training or load
@@ -696,7 +704,8 @@ def run_image_experiment(args, config: DatasetConfig):
         print(f"  Loaded model accuracy: {clean_accuracy:.2f}%")
     else:
         epochs = args.epochs if args.epochs is not None else config.epochs
-        print(f"\n[2/5] Training on {config.name} ({epochs} epochs)...")
+        mode_str = f"PGD adversarial (ε={adv_epsilon})" if use_adv else "standard"
+        print(f"\n[2/5] Training on {config.name} ({epochs} epochs, {mode_str})...")
         train_config = {
             "training": {
                 "standard": {
@@ -707,17 +716,39 @@ def run_image_experiment(args, config: DatasetConfig):
                     "weight_decay": 1e-4,
                     "batch_size": 64,
                     "loss": "cross_entropy",
-                }
+                },
+                "adversarial": {
+                    "pgd": {
+                        "epsilon": adv_epsilon,
+                        "alpha": adv_epsilon / 10.0,
+                        "num_steps": 20,
+                    }
+                },
             }
         }
         trainer = Trainer(model, device=device, config=train_config)
 
-        for epoch in range(1, epochs + 1):
-            train_loss, train_acc = trainer.train_epoch(train_loader)
-            if epoch % 5 == 0 or epoch == epochs:
-                test_loss, test_acc = trainer.evaluate(test_loader)
-                print(f"  Epoch {epoch}/{epochs}: "
-                      f"Train={train_acc:.2f}%  Test={test_acc:.2f}%")
+        if use_adv:
+            from src.training.trainer import PGDAttack
+            pgd_attack = PGDAttack(
+                model, epsilon=adv_epsilon,
+                alpha=adv_epsilon / 10.0, num_steps=20,
+            )
+            for epoch in range(1, epochs + 1):
+                train_loss, train_acc = trainer.train_epoch(
+                    train_loader, adversarial=True, pgd_attack=pgd_attack
+                )
+                if epoch % 5 == 0 or epoch == epochs:
+                    test_loss, test_acc = trainer.evaluate(test_loader)
+                    print(f"  Epoch {epoch}/{epochs}: "
+                          f"Train={train_acc:.2f}%  Test={test_acc:.2f}%")
+        else:
+            for epoch in range(1, epochs + 1):
+                train_loss, train_acc = trainer.train_epoch(train_loader)
+                if epoch % 5 == 0 or epoch == epochs:
+                    test_loss, test_acc = trainer.evaluate(test_loader)
+                    print(f"  Epoch {epoch}/{epochs}: "
+                          f"Train={train_acc:.2f}%  Test={test_acc:.2f}%")
 
         _, test_acc = trainer.evaluate(test_loader)
         clean_accuracy = test_acc
@@ -969,6 +1000,12 @@ def main():
                         help="Marabou timeout per sample in seconds (default: 300)")
     parser.add_argument("--load-model", type=str, default=None,
                         help="Path to saved model checkpoint (skip training)")
+    parser.add_argument("--adversarial-training", action="store_true",
+                        help="Use PGD adversarial training instead of standard")
+    parser.add_argument("--adv-epsilon", type=float, default=0.05,
+                        help="PGD epsilon for adversarial training (default: 0.05)")
+    parser.add_argument("--hidden-sizes", type=int, nargs="+", default=None,
+                        help="Custom hidden layer sizes, e.g. --hidden-sizes 64 32")
 
     args = parser.parse_args()
 

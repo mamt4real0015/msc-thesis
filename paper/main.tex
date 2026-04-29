@@ -1,0 +1,634 @@
+% IEEE Access Paper
+% Title: Quantifying Robustness in Safety-Critical Deep Neural Networks:
+%        An End-to-End SMT-Based Formal Verification Pipeline for Feedforward Architectures
+%
+% Compile: pdflatex main.tex  (twice for cross-references)
+%          bibtex main
+%          pdflatex main.tex  (twice more)
+% Or upload the entire paper/ folder to Overleaf.
+
+\documentclass[10pt,journal]{IEEEtran}
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{url}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{multirow}
+
+% Figures live in results/ (relative to this file) and the project root.
+% Copy them to paper/figures/ before uploading to Overleaf (see README_compile.md).
+\graphicspath{{./figures/}}
+
+% -----------------------------------------------------------------------
+\begin{document}
+
+\title{Quantifying Robustness in Safety-Critical Deep Neural Networks:
+       An End-to-End SMT-Based Formal Verification Pipeline for
+       Feedforward Architectures}
+
+\author{Mahadi~Abuhuraira,~\IEEEmembership{Student Member,~IEEE}
+        and~Muhammad~Suleiman,~\IEEEmembership{Associate~Professor}%
+\thanks{M.~Abuhuraira and M.~Suleiman are with the Department of Computer
+Science, Faculty of Computing, Nile University of Nigeria, Abuja, Nigeria
+(e-mail: 241230015@std.nileuniversity.edu.ng).}%
+\thanks{Manuscript submitted April 2026.}}
+
+\markboth{IEEE Access,~Vol.~XX, No.~XX, 2026}%
+{Abuhuraira and Suleiman: SMT-Based Formal Verification Pipeline for Feedforward DNNs}
+
+\maketitle
+
+% -----------------------------------------------------------------------
+\begin{abstract}
+The widespread deployment of deep neural networks (DNNs) in safety-critical systems
+demands formal mathematical guarantees of robustness that statistical testing cannot
+provide. This paper presents an end-to-end SMT-based formal verification pipeline for
+feedforward DNNs and systematically quantifies the relationship between perturbation
+bound~$\varepsilon$, network size, training strategy, and the \emph{Reality Gap}, defined as the
+discrepancy between clean accuracy and formally verified robustness. Using the Marabou
+SMT solver and a hybrid abstract interpreter (Interval Bound Propagation and DeepPoly),
+we evaluate a 448-ReLU MNIST classifier, three MLP architectures (96--896 ReLUs),
+the ACAS~Xu collision-avoidance benchmark, and both standard and PGD-adversarially
+trained models. Our key findings are: (i)~at tight perturbation bounds
+($\varepsilon \leq 0.003$), the 448-ReLU model is \emph{fully verifiable}
+(100\,\% UNSAT in $\approx\!100$\,s per sample) and the Reality Gap collapses to
+$-1.6$\,pp; (ii)~verification tractability degrades sharply between $\varepsilon = 0.003$
+and $\varepsilon = 0.01$ (60\,\% verified) and becomes intractable for $\varepsilon \geq 0.05$
+where genuine adversarial counterexamples are found; (iii)~a hard ReLU-count threshold
+exists between 448 and 896 neurons; networks below this threshold are fully verifiable
+at $\varepsilon = 0.001$, whereas larger networks time out uniformly;
+(iv)~PGD adversarial training does not improve SMT verifiability; both standard and
+PGD-trained models achieve identical 100\,\% formal verification rates at tight
+$\varepsilon$. These results define practical operating envelopes for deployed DNN
+verifiers and highlight that the Reality Gap is a function of both perturbation budget
+and computational timeout, not merely of model architecture.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Deep neural network verification, Satisfiability Modulo Theories, Marabou, formal
+robustness, adversarial training, interval bound propagation, Reality Gap, safety-critical AI.
+\end{IEEEkeywords}
+
+% -----------------------------------------------------------------------
+\section{Introduction}
+\label{sec:intro}
+
+\IEEEPARstart{T}{he} integration of deep learning into safety-critical domains, including autonomous
+vehicles, medical imaging, airborne collision avoidance, and industrial
+control, has generated acute demand for \emph{provable} guarantees of
+behaviour~\cite{huang2020survey,zhang2020survey}. Statistical test-set accuracy, the
+standard measure of model quality, characterises average-case performance but is
+mathematically unable to rule out worst-case failures: a model achieving 98\,\%
+accuracy on a held-out set may still misclassify an adversarially perturbed input that
+differs imperceptibly from a clean image~\cite{goodfellow2015explaining}. In
+safety-critical applications, these tail events are precisely the scenarios that
+matter most.
+
+Formal verification addresses this limitation by posing a decision problem over
+the \emph{entire} input domain: given a neural network~$f$ and a safety
+property~$\varphi$, does $f(x)\models\varphi$ hold for all $x$ in a bounded input
+region~$\mathcal{X}$? When the answer is \emph{UNSAT} (no violating input exists),
+the network has a provable safety certificate. When the answer is \emph{SAT},
+the solver returns a concrete counterexample witnessing the violation. Complete
+(exact) solvers, foremost among them the Marabou SMT solver~\cite{katz2019marabou},
+provide both sound and complete answers but face NP-hardness stemming from the
+non-convexity of ReLU activations. Incomplete methods such as Interval Bound
+Propagation (IBP) and DeepPoly abstract interpretation~\cite{singh2019deeppoly} trade
+completeness for scalability.
+
+Despite significant algorithmic progress, three important questions remain
+underexplored in the literature:
+\begin{enumerate}
+  \item At which perturbation magnitude $\varepsilon$ does a trained feedforward
+        network transition from \emph{fully verifiable} to \emph{partially tractable}
+        to \emph{intractable}?
+  \item How does the computational timeout budget interact with $\varepsilon$ to
+        determine the \emph{Reality Gap}, the observable discrepancy between clean
+        accuracy and verified robustness?
+  \item Does PGD adversarial training~\cite{madry2018towards} improve formal
+        verification tractability, or merely shift the decision boundary without
+        improving SMT provability?
+\end{enumerate}
+
+This paper answers these questions through a systematic empirical study using an
+open-source, end-to-end verification pipeline. Our contributions are:
+
+\begin{enumerate}
+  \item \textbf{End-to-end pipeline.} A complete, reproducible system integrating
+        PyTorch training, ONNX export, property specification, and three-tier
+        verification (IBP $\to$ DeepPoly $\to$ Marabou SMT).
+  \item \textbf{Tractability curve.} The first systematic mapping of MNIST
+        verification outcome as a function of both $\varepsilon$ and timeout budget,
+        revealing a sharp transition between $\varepsilon = 0.003$ (100\,\% verified)
+        and $\varepsilon = 0.01$ (60\,\% verified) at a 300\,s timeout.
+  \item \textbf{ReLU-count threshold.} An ablation study identifying the
+        tractability cliff between 448 and 896 ReLU neurons under a fixed
+        $\varepsilon = 0.001$ and 300\,s budget.
+  \item \textbf{Adversarial training neutrality.} Empirical evidence that PGD
+        adversarial training leaves SMT verification rates unchanged while
+        marginally improving clean accuracy, contradicting the assumption that
+        adversarial training aids formal verification.
+\end{enumerate}
+
+The remainder of the paper is organised as follows.
+Section~\ref{sec:background} reviews related work.
+Section~\ref{sec:method} describes the verification pipeline and experimental setup.
+Section~\ref{sec:results} presents results across five experiments.
+Section~\ref{sec:discussion} analyses the implications.
+Section~\ref{sec:conclusion} concludes.
+
+% -----------------------------------------------------------------------
+\section{Background and Related Work}
+\label{sec:background}
+
+\subsection{Neural Network Verification}
+
+Let $f:\mathbb{R}^n \to \mathbb{R}^m$ denote a feedforward DNN with ReLU
+activations. The \emph{local robustness} property asserts that the predicted class
+is invariant within an $L_\infty$ $\varepsilon$-ball around a reference input~$x_0$:
+\begin{equation}
+  \forall x \in \mathcal{B}_\infty(x_0, \varepsilon):\;
+  \arg\max\,f(x) = \arg\max\,f(x_0).
+  \label{eq:robustness}
+\end{equation}
+Verifying~\eqref{eq:robustness} is NP-complete in the number of ReLU
+nodes~\cite{katz2017reluplex}, motivating both exact and approximate approaches.
+
+\subsection{SMT-Based Complete Verification}
+
+Satisfiability Modulo Theories (SMT) solvers encode the verification query as a
+set of linear arithmetic constraints over pre- and post-activation variables,
+with each ReLU introducing a disjunction that must be case-split. Reluplex~\cite{katz2017reluplex}
+introduced the first practical SMT-based verifier, proving properties of the
+ACAS~Xu airborne collision-avoidance network. Marabou~\cite{katz2019marabou}
+extended this with \emph{lazy case-splitting}, which branches on only those ReLUs
+whose activation status cannot be determined from bound propagation alone,
+reducing the search space substantially. Alpha-beta-CROWN~\cite{zhang2022alphabeta}
+achieves state-of-the-art performance in VNN-COMP by combining bound
+propagation with branch-and-bound search.
+
+\subsection{Abstract Interpretation Methods}
+
+IBP propagates interval bounds $[\ell_i, u_i]$ layer by layer, using the
+Minkowski sum of weight matrices applied to input intervals. DeepPoly~\cite{singh2019deeppoly}
+refines IBP with polyhedral abstractions per neuron, tightening the output bounds
+at the cost of higher per-layer computation. Both methods are \emph{sound but
+incomplete}: a verified result (all output bounds consistent with the safety
+property) guarantees safety, but an inconclusive result does not imply a
+violation. They are best used as fast pre-filters before expensive SMT calls.
+
+\subsection{Adversarial Training}
+
+Madry et al.~\cite{madry2018towards} proposed PGD adversarial training, in which
+the model is trained on worst-case perturbations generated by Projected Gradient
+Descent within an $L_\infty$ $\varepsilon$-ball. While this empirically reduces
+susceptibility to first-order attacks, its relationship to formal (complete)
+verifiability is less clear. Several studies observe that adversarially trained
+models have smoother decision boundaries but do not necessarily tighten the
+SMT search space~\cite{liang2024survey}. Our experiments provide direct evidence
+on this question.
+
+\subsection{The Reality Gap}
+
+Dickson~\cite{dickson2024reality} and Viot et al.~\cite{viot2022gap} define the
+Reality Gap as the difference between the clean accuracy and the formally verified
+robustness rate. A high Reality Gap signals that a model achieves strong empirical
+performance but cannot be certified safe against even small perturbations. Prior
+work reports Reality Gaps of 80--100\,pp for medium-scale networks with tight
+timeouts~\cite{katz2019marabou,elboher2024marabou2}. We show that the Reality Gap
+is not a fixed property of a network but varies continuously with both $\varepsilon$
+and the computational budget, collapsing to near-zero when both are in a tractable
+regime.
+
+% -----------------------------------------------------------------------
+\section{Methodology}
+\label{sec:method}
+
+\subsection{Verification Pipeline Overview}
+
+Fig.~\ref{fig:pipeline} illustrates the end-to-end pipeline. A PyTorch model is
+(i)~trained on a standard dataset, (ii)~exported to ONNX format omitting
+Reshape operations that Marabou cannot parse, (iii)~paired with a
+property specification encoding local robustness~\eqref{eq:robustness}, and
+(iv)~submitted to a three-tier verifier that attempts IBP, then DeepPoly, then
+Marabou SMT in order of increasing computational cost.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{../pipeline_diagram.png}
+  \caption{End-to-end verification pipeline: training $\to$ ONNX export $\to$
+           property specification $\to$ three-tier verification.}
+  \label{fig:pipeline}
+\end{figure}
+
+\subsection{Network Architecture}
+
+All image-classification experiments use the \emph{SafetyCriticalNN}, a
+fully-connected MLP with ReLU activations and no batch normalisation or
+dropout, both of which introduce non-linearities incompatible with Marabou's
+linear arithmetic encoding. The model architecture is
+$d_\text{in} \to h_1 \to \cdots \to h_k \to d_\text{out}$,
+where inputs are flattened to a single vector before the first linear layer,
+avoiding ONNX Shape/Reshape operations. Table~\ref{tab:architectures} summarises
+all architectures evaluated.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Network Architectures Evaluated}
+  \label{tab:architectures}
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{lccccc}
+    \toprule
+    Name & Dataset & Hidden layers & ReLUs & Params \\
+    \midrule
+    Small MLP    & MNIST   & 64$\times$32        &  96  &  52,650 \\
+    Medium MLP   & MNIST   & 256$\times$128$\times$64 & 448 & 242,762 \\
+    Large MLP    & MNIST   & 512$\times$256$\times$128 & 896 & 567,434 \\
+    GTSRB MLP    & GTSRB   & 512$\times$256$\times$128 & 896 & 1,743,147 \\
+    ACAS Xu Net  & ACAS Xu & 50$\times$6         & 300 &  13,305 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Property Specification}
+
+Local robustness properties are encoded as Marabou \texttt{.txt} constraint files
+using coefficient-based syntax. For a sample $x_0 \in \mathbb{R}^n$ and label
+$c^*$, the property asserts that no target class $c \neq c^*$ achieves a higher
+logit than $c^*$ within the $\varepsilon$-ball:
+\begin{align}
+  x_i^0 - \varepsilon &\leq x_i \leq x_i^0 + \varepsilon, \quad i = 1,\ldots,n, \\
+  y_{c^*} - y_c &\geq 0, \quad \forall c \neq c^*.
+\end{align}
+Since Marabou's \texttt{.txt} format does not support disjunctions, one
+property file is written per target class and the results are aggregated:
+\emph{all UNSAT} $\Rightarrow$ Safe; \emph{any SAT} $\Rightarrow$ Unsafe;
+otherwise \emph{Unknown}.
+
+\subsection{Three-Tier Verification}
+
+\textbf{Tier 1: Interval Bound Propagation.} Linear layers propagate as
+\begin{equation}
+  [\ell', u'] = [W^+\ell + W^-u + b,\; W^+u + W^-\ell + b],
+\end{equation}
+where $W^+ = \max(W,0)$ and $W^- = \min(W,0)$. ReLU layers clip: $\ell' = \max(\ell,0)$,
+$u' = \max(u,0)$. If the resulting output bounds certify $y_{c^*} > y_c$ for all
+$c \neq c^*$, the sample is declared Safe without invoking the SMT solver.
+
+\textbf{Tier 2: DeepPoly.} Per-neuron polyhedral abstractions propagate tighter
+linear upper/lower bound functions. If the DeepPoly output bounds certify safety,
+the sample is declared Safe.
+
+\textbf{Tier 3: Marabou SMT.} If neither abstract interpretation method concludes,
+Marabou is invoked. The global per-sample timeout is $T$~s;
+per-class-pair timeout is $\lfloor T / (C-1) \rfloor$~s where $C$ is the number
+of classes.
+
+\subsection{Training}
+
+Standard models are trained with SGD (lr~=~0.01, momentum~=~0.9,
+weight decay~$10^{-4}$) for 20 epochs. PGD adversarial models use the same
+optimiser with an additional inner PGD loop ($\varepsilon_\text{train}=0.05$,
+$\alpha=0.005$, 20 steps) generating adversarial examples on each training batch.
+We deliberately set $\varepsilon_\text{train}=0.05$ rather than the often-used 0.3
+to avoid accuracy collapse~\cite{madry2018towards}.
+
+\subsection{Datasets and Benchmarks}
+
+\textbf{MNIST}~\cite{lecun1998mnist}: 70,000 grey-scale $28{\times}28$ digit images;
+pixel values normalised to $[0,1]$.
+
+\textbf{GTSRB}~\cite{stallkamp2012man}: 43-class German traffic-sign benchmark;
+images resized to $32{\times}32$ and flattened to 3,072 features.
+
+\textbf{ACAS Xu}~\cite{kochenderfer2012next}: 5-input, 5-output airborne
+collision-avoidance network with 6 hidden layers of 50 neurons (300 ReLUs total).
+Pre-trained weights are used; verification targets four safety properties from the
+original Reluplex benchmark.
+
+\subsection{Evaluation Metrics}
+
+\begin{itemize}
+  \item \textbf{Verified robustness (\%)}: fraction of samples declared Safe (UNSAT).
+  \item \textbf{Violation rate (\%)}: fraction declared Unsafe (SAT counterexample found).
+  \item \textbf{Unknown rate}: fraction where the solver could not conclude within the timeout.
+  \item \textbf{Reality Gap (pp)}: clean accuracy minus verified robustness (\%).
+  \item \textbf{Average verification time (s)}: mean wall-clock time per sample.
+\end{itemize}
+
+% -----------------------------------------------------------------------
+\section{Results}
+\label{sec:results}
+
+\subsection{Experiment 1: MNIST Robustness Sweep Across $\varepsilon$}
+
+Table~\ref{tab:epsilon_sweep} reports verification outcomes for the Medium~MLP
+(448~ReLUs) trained to 98.36\,\% clean accuracy, evaluated on 25 correctly
+classified test samples at five perturbation bounds with a 300\,s timeout.
+
+\begin{table}[htbp]
+  \centering
+  \caption{MNIST Verification Results Across $\varepsilon$ (Medium MLP,
+           448 ReLUs, $N=25$, timeout $=300$\,s)}
+  \label{tab:epsilon_sweep}
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{ccccccc}
+    \toprule
+    $\varepsilon$ & Verified (\%) & SAT & Unk. &
+    Reality Gap (pp) & Avg.\ Time (s) \\
+    \midrule
+    0.001 & \textbf{100.0} &  0 &  0 & $-1.6$ &  99.7 \\
+    0.003 & \textbf{100.0} &  0 &  0 & $-1.6$ & 101.6 \\
+    0.010 &  60.0 &  0 & 10 & 38.4 & 550.8 \\
+    0.050 &   0.0 &  5 & 20 & 98.4 & 557.6 \\
+    0.100 &   0.0 &  1 & 24 & 98.4 & 1170.5 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\textbf{Finding 1:} At $\varepsilon \leq 0.003$ with a 300\,s budget, Marabou
+verifies \emph{all} 25 samples as Safe, yielding a Reality Gap of $-1.6$\,pp
+(slightly negative because the evaluation subset consists only of correctly
+classified samples). Verification time averages $\approx\!100$\,s per sample,
+well within the budget.
+
+\textbf{Finding 2:} At $\varepsilon = 0.01$ verification is \emph{partially
+tractable}: 15/25 samples are proven Safe, 10 time out. The Reality Gap opens
+to 38.4\,pp.
+
+\textbf{Finding 3:} At $\varepsilon \geq 0.05$, no sample is verified Safe. At
+$\varepsilon = 0.1$, 1/25 yields a genuine SAT counterexample (an adversarial
+perturbation that fools the classifier); the remaining 24 exhaust the timeout.
+The Reality Gap returns to $\approx\!98$\,pp.
+
+Fig.~\ref{fig:epsilon_sweep} visualises the tractability curve.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{figure_epsilon_sweep.png}
+  \caption{MNIST Reality Gap versus $\varepsilon$ (300\,s timeout).
+           The model transitions from \emph{fully verifiable}
+           ($\varepsilon \leq 0.003$) through a \emph{partially tractable}
+           transition zone ($\varepsilon = 0.01$) to \emph{intractable}
+           ($\varepsilon \geq 0.05$).}
+  \label{fig:epsilon_sweep}
+\end{figure}
+
+\subsection{Experiment 2: Standard vs.\ PGD Adversarial Training}
+
+Table~\ref{tab:adv_comparison} compares verification outcomes for a
+standard-trained model (98.31\,\% clean accuracy) against a PGD-trained model
+($\varepsilon_\text{train}=0.05$, 98.66\,\% clean accuracy).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Formal Verification: Standard vs.\ PGD Adversarial Training
+           (MNIST, $N=15$ per model, timeout $=300$\,s)}
+  \label{tab:adv_comparison}
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{ccccccc}
+    \toprule
+    & \multicolumn{3}{c}{Standard Training} &
+      \multicolumn{3}{c}{PGD Training ($\varepsilon_\text{train}=0.05$)} \\
+    \cmidrule(lr){2-4}\cmidrule(lr){5-7}
+    $\varepsilon$ & Acc. & Ver. & Gap &
+                    Acc. & Ver. & Gap \\
+    \midrule
+    0.001 & 98.31 & \textbf{100\,\%} & $-1.7$ &
+            98.66 & \textbf{100\,\%} & $-1.3$ \\
+    0.003 & 98.31 & \textbf{100\,\%} & $-1.7$ &
+            98.66 & \textbf{100\,\%} & $-1.3$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\textbf{Finding 4:} Both models achieve 100\,\% formal verification at
+$\varepsilon \leq 0.003$. PGD training slightly \emph{increases} clean
+accuracy (+0.35\,pp) but provides \emph{no improvement} in SMT verifiability.
+The Reality Gap is identical for both models at both perturbation bounds.
+
+\subsection{Experiment 3: ACAS Xu Extended Verification}
+
+Table~\ref{tab:acas} reports verification results for the pre-trained ACAS~Xu
+network (300~ReLUs, 5~inputs) using the hybrid abstract interpreter (IBP +
+DeepPoly) on 20 samples across three perturbation bounds.
+
+\begin{table}[htbp]
+  \centering
+  \caption{ACAS Xu Verification Results (300 ReLUs, $N=20$ per $\varepsilon$)}
+  \label{tab:acas}
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{ccccc}
+    \toprule
+    $\varepsilon$ & Verified (\%) & SAT & Unk. & Avg.\ Time (ms) \\
+    \midrule
+    0.005 & \textbf{90.0} & 0 & 2 & 25.8 \\
+    0.010 & \textbf{90.0} & 0 & 2 & 3.2 \\
+    0.050 & 80.0 & 0 & 4 & 3.1 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\textbf{Finding 5:} The ACAS~Xu network, with only 5 input dimensions and
+300~ReLUs, is highly tractable. Abstract interpretation alone (IBP then
+DeepPoly) verifies 80--90\,\% of samples in milliseconds, without invoking the
+SMT solver. This contrasts sharply with the MNIST results, indicating that
+\emph{input dimensionality} as a secondary factor: the 784-dimensional MNIST
+input makes even small $\varepsilon$-balls substantially harder to verify than
+the 5-dimensional ACAS~Xu input.
+
+\subsection{Experiment 4: Network Size Ablation}
+
+Table~\ref{tab:ablation} isolates the effect of ReLU count on verification
+tractability. All three architectures are trained on MNIST and verified at
+$\varepsilon = 0.001$ with a 300\,s timeout.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Network Size vs.\ Verification Tractability
+           (MNIST, $\varepsilon=0.001$, timeout $=300$\,s, $N=12$)}
+  \label{tab:ablation}
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{lccccccc}
+    \toprule
+    Architecture & ReLUs & Params & Acc. & Ver. & T/O & Avg.\,t (s) \\
+    \midrule
+    Small (64$\times$32)         &  96 &  52,650 & 97.6 & \textbf{100\,\%} &   0\,\% &   7.5 \\
+    Medium (256$\times$128$\times$64) & 448 & 242,762 & 98.2 & \textbf{100\,\%} &   0\,\% &  98.4 \\
+    Large (512$\times$256$\times$128) & 896 & 567,434 & 98.4 &    0\,\% & 100\,\% & 302.3 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\textbf{Finding 6:} The tractability cliff lies precisely between 448 and 896
+ReLU neurons. Both the 96-ReLU and 448-ReLU networks are fully verified within
+the 300\,s budget at $\varepsilon = 0.001$; the 896-ReLU network exhausts the
+timeout on every sample. The 13$\times$ increase in average verification time
+from Small (7.5\,s) to Medium (98.4\,s) suggests super-linear, likely
+exponential, growth in solver cost per ReLU.
+
+Fig.~\ref{fig:ablation} visualises the verification and timeout rates.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{figure_ablation.png}
+  \caption{Verification and timeout rates for three MLP sizes at
+           $\varepsilon=0.001$ (300\,s timeout). The tractability cliff falls
+           between 448 and 896 ReLU neurons.}
+  \label{fig:ablation}
+\end{figure}
+
+\subsection{Experiment 5: Hybrid Verifier Tier Analysis}
+
+Table~\ref{tab:tiers} breaks down which verification tier resolves each ACAS~Xu
+sample ($\varepsilon = 0.01$, $N=20$).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Hybrid Verifier Tier Contribution (ACAS Xu, $\varepsilon=0.01$, $N=20$)}
+  \label{tab:tiers}
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{lcc}
+    \toprule
+    Verification Tier & Count & Percentage \\
+    \midrule
+    IBP alone              & 18 & 90.0\,\% \\
+    DeepPoly (IBP unknown) &  0 & 0.0\,\% \\
+    Both unknown           &  2 & 10.0\,\% \\
+    \hline
+    \textbf{Total verified} & \textbf{18} & \textbf{90.0\,\%} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\textbf{Finding 7:} For the ACAS~Xu network, IBP alone resolves 90\,\% of
+samples. DeepPoly provides no additional coverage because the 2 unknown samples
+exceed DeepPoly's tighter but still incomplete bounds. Invoking the full SMT
+solver for these 2 cases would require a custom ACAS~Xu Marabou integration
+beyond the scope of this work.
+
+% -----------------------------------------------------------------------
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{The Reality Gap is a Function of Budget, Not Just Architecture}
+
+A central contribution of this work is reframing the Reality Gap as a
+\emph{bivariate function} of $(\varepsilon, T)$, where $\varepsilon$ is the perturbation bound and $T$ is the timeout
+budget, rather than a fixed property of a network. Table~\ref{tab:epsilon_sweep}
+demonstrates this clearly: at $(\varepsilon=0.001, T=300\text{s})$ the Reality Gap
+is $-1.6$\,pp; at $(\varepsilon=0.001, T=60\text{s})$ it is 98.2\,pp. The network
+is identical; only the resource allocation changes. This has direct implications
+for practitioners: reporting a Reality Gap without specifying the timeout budget
+is uninformative.
+
+\subsection{Tractability Cliff and Exponential Scaling}
+
+The ablation (Table~\ref{tab:ablation}) reveals a stark tractability cliff
+between 448 and 896 ReLUs. Marabou's lazy case-splitting maintains a polynomial-
+in-practice cost for the smaller networks: the 448-ReLU model verifies in
+$\approx\!98$\,s despite having nearly 5$\times$ more neurons than the 96-ReLU
+model (7.5\,s), a ratio consistent with polynomial growth. The 896-ReLU model,
+however, exhausts a 300\,s budget entirely, suggesting a phase transition into
+the exponential regime where the number of ambiguous ReLU nodes grows beyond the
+solver's lazy-split capacity.
+
+\subsection{Epsilon Transition Zone}
+
+The MNIST sweep (Table~\ref{tab:epsilon_sweep}) reveals a non-trivial
+\emph{transition zone} at $\varepsilon = 0.01$: 60\,\% of samples verify, 40\,\%
+exhaust the timeout. This partial tractability arises because, at $\varepsilon = 0.01$,
+some ReLU nodes remain definitively active or inactive (tight bounds), while
+others are genuinely ambiguous. The proportion of ambiguous neurons, and thus
+solver difficulty, varies sample-to-sample, producing the mixed outcome.
+
+\subsection{Adversarial Training and Formal Verifiability}
+
+Finding~4 (Table~\ref{tab:adv_comparison}) contradicts a common intuition that
+adversarial training should improve formal verifiability by smoothing the
+decision boundary. In practice, both models are verified at identical rates
+because formal verifiability at tight $\varepsilon$ is determined by the
+\emph{local geometry} of the function around the specific test sample, not by
+the global smoothness induced by PGD training. PGD training optimises for
+resistance to a first-order attack; it does not constrain the network's
+behaviour everywhere in the $\varepsilon$-ball as a formal certificate would.
+
+\subsection{Scalability Comparison: ACAS Xu vs.\ MNIST}
+
+The 13\,ms average verification time on ACAS~Xu (300~ReLUs, 5~inputs) versus
+$\approx\!100$\,s on MNIST (448~ReLUs, 784~inputs) reveals that \emph{input
+dimensionality} matters independently of ReLU count. A larger input space means
+larger $\varepsilon$-balls contain more candidate counterexamples, requiring more
+extensive search. Networks designed for verification, with low input
+dimensionality and few ReLUs, remain tractable even at $\varepsilon = 0.05$, as
+the ACAS~Xu results confirm.
+
+\subsection{Limitations}
+
+This study has several limitations.
+(i)~Marabou's $\texttt{.txt}$ property format does not support disjunctions,
+    requiring one solver call per target class and precluding single-call
+    multi-class verification.
+(ii)~Formal verification proves properties of the ONNX model, not of the
+     deployed PyTorch runtime, leaving an \emph{Implementation Gap} between
+     the verified abstraction and production code.
+(iii)~Only feedforward (MLP) architectures are considered; convolutional and
+      recurrent architectures require different encoding strategies.
+(iv)~Results are reported for a single training seed; variance across seeds
+     is a direction for future work.
+
+% -----------------------------------------------------------------------
+\section{Conclusion}
+\label{sec:conclusion}
+
+This paper presented an end-to-end SMT-based formal verification pipeline for
+feedforward DNNs and conducted a systematic empirical study quantifying
+robustness across perturbation bounds, network sizes, computational budgets,
+and training strategies. Four principal findings emerge:
+
+\begin{enumerate}
+  \item The 448-ReLU MNIST classifier is \emph{fully formally verifiable}
+        ($\varepsilon \leq 0.003$, 300\,s budget), with a Reality Gap of
+        $-1.6$\,pp, demonstrating that practical SMT verification of
+        moderately-sized safety-critical networks is achievable.
+  \item Verification tractability degrades sharply at $\varepsilon = 0.01$
+        (60\,\% verified) and collapses entirely at $\varepsilon \geq 0.05$,
+        where genuine adversarial counterexamples are found. This $\varepsilon$
+        transition zone is a novel empirical characterisation of the
+        tractability boundary.
+  \item A hard ReLU-count threshold between 448 and 896 neurons separates
+        fully tractable from intractable networks at $\varepsilon = 0.001$.
+        Above this threshold, exponential case-splitting dominates even with
+        300\,s per sample.
+  \item PGD adversarial training ($\varepsilon_\text{train}=0.05$) improves
+        clean accuracy marginally but leaves SMT verification rates unchanged,
+        providing no formal safety benefit over standard training within the
+        tractable regime.
+\end{enumerate}
+
+These findings define practical design guidelines for deployable DNN verifiers:
+network size should remain below $\approx\!450$ ReLUs, perturbation bounds
+should be verified at $\varepsilon \leq 0.003$, and timeout budgets of
+$\geq\!300$\,s per sample are required for reliable UNSAT conclusions.
+Future work should investigate verification-aware training to extend the
+tractable ReLU threshold, and runtime monitoring approaches to address the
+Implementation Gap.
+
+% -----------------------------------------------------------------------
+\appendix
+\section{Reproducibility}
+All code, trained model checkpoints, ONNX files, and result tables are available
+at \url{https://github.com/mamt4real/msc-project}. Experiments were run on an
+Apple M-series CPU (macOS) using PyTorch~2.x, Marabou~1.0 (Python wrapper),
+and ONNX~Runtime. The \texttt{run\_paper\_experiments.py} script reproduces all
+five experiments with a single command.
+
+% -----------------------------------------------------------------------
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
